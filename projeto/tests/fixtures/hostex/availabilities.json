@@ -1,0 +1,4 @@
+{"request_id":"r3","error_code":200,"error_msg":"Done.","data":{"properties":[
+ {"id":12345,"availabilities":[
+  {"date":"2026-12-19","available":true,"remarks":""},
+  {"date":"2026-12-20","available":false,"remarks":"Reserva Airbnb"}]}]}}
