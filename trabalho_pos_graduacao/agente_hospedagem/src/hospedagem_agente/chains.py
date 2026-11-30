@@ -88,8 +88,8 @@ def criar_chain_sequencial(modelo: BaseChatModel | None = None) -> Runnable:
     """Duas etapas em série: triagem estruturada -> resposta curta que usa a triagem."""
     modelo = modelo or modelos.obter_chat()
     return (
-        RunnablePassthrough.assign(triagem=criar_chain_triagem_lcel(modelo) | (lambda t: t.model_dump_json()))
-        | prompts.PROMPT_RESPOSTA_CURTA | modelo | StrOutputParser()
+            RunnablePassthrough.assign(triagem=criar_chain_triagem_lcel(modelo) | (lambda t: t.model_dump_json()))
+            | prompts.PROMPT_RESPOSTA_CURTA | modelo | StrOutputParser()
     )
 
 

@@ -25,8 +25,8 @@ uv run streamlit run app.py           # abre a aplicação (formulários + chat)
 Sem `OPENAI_API_KEY` no ambiente — ou com `HOSPEDAGEM_DUMMY=1` — o projeto roda em **modo dummy**:
 
 - o modelo de chat é substituído por um modelo local que segue um roteiro de palavras-chave;
-- os embeddings são locais e determinísticos (índice próprio em `data/faiss_index_dummy/`);
-- as duas APIs externas devolvem respostas gravadas das APIs reais (`data/fixtures/`);
+- os embeddings são locais e determinísticos (índice próprio em `data/faiss_index_dummy`);
+- as duas APIs externas devolvem respostas gravadas das APIs reais (`data/fixtures`);
 - banco, validações, ferramentas de lógica fixa, execução de SQL e busca no FAISS rodam de verdade.
 
 O modo dummy garante que **todo o código executa** sem credenciais; as respostas do modelo, nele, são
@@ -121,7 +121,7 @@ dados da aplicação. Para regerar um notebook a partir da fonte: `uv run python
 | 5.3 | Executor do agente | notebook 05, seção 2 |
 | 5.4 | Histórico com `RunnableWithMessageHistory` | notebook 05, seção 3 |
 | 5.5 | Interface Streamlit | `app.py` · notebook 05, seção 5 · `tests/test_app.py` |
-| 5.6 | Avaliação de qualidade e trajetória no LangSmith | notebook 05, seção 4 · `avaliacao/` · `relatorio/evidencias/avaliacao.json` |
+| 5.6 | Avaliação de qualidade e trajetória no LangSmith | notebook 05, seção 4 · `avaliacao` · `relatorio/evidencias/avaliacao.json` |
 
 ### Rubrica x APIs modernas
 

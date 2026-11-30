@@ -33,7 +33,7 @@ def test_resumo_de_parecer_aprovado():
 
 
 def test_verificar_sem_evidencia_nao_chama_modelo(monkeypatch):
-    monkeypatch.setattr(verificacao.modelos, "obter_chat", lambda *a, **k: pytest.fail("não deveria chamar o modelo"))
+    monkeypatch.setattr(hospedagem_agente.modelos, "obter_chat", lambda *a, **k: pytest.fail("não deveria chamar o modelo"))
     parecer = verificacao.verificar("qualquer resposta", [])
     assert parecer.aprovado and parecer.afirmacoes == []
 
