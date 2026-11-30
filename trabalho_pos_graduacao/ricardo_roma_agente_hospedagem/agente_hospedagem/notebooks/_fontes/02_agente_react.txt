@@ -1,0 +1,445 @@
+#%% md
+# Fase 2 — Do protótipo ao agente: ferramentas, raciocínio ReAct e prompts avançados
+
+**Projeto:** Maré, agente de gestão da Casa Maré Alta · **Autor:** Ricardo Vieira Roma
+
+**Itens de rubrica cobertos neste notebook**
+
+| # | Item | Seção |
+|---|---|---|
+| 2.1 | Comparação de orquestradores e justificativa do LangChain | 1 |
+| 2.2 | Agente com ferramentas e memória; padrão ReAct | 2 |
+| 2.3 | Chains sequenciais e paralelas; roteamento dinâmico | 3 e 4 |
+| 2.4 | API externa integrada como ferramenta via function calling | 5 |
+| 2.5 | Prompt no framework PTCF, com few-shot e chain-of-thought | 6 |
+| 2.6 | Componentes de confiabilidade (parser com tratamento de erro, memória, FAISS, callbacks) e justificativas | 7 e 8 |
+
+{{TABELA_RUBRICA}}
+
+#%% code
+{{PREPARO}}
+
+#%% code
+# Banco de exemplo (idempotente) — os formulários do Streamlit alimentam este mesmo banco.
+import seed_db
+from hospedagem_agente import db
+
+seed_db.popular()
+print(len(db.listar_hospedes()), "hóspedes |", len(db.listar_reservas()), "reservas |", len(db.listar_bloqueios()), "bloqueio")
+
+#%% md
+## 1. Escolha do orquestrador
+
+Critérios objetivos, como definidos na disciplina:
+
+- **Autonomia** — quanto o agente decide sozinho quais ações executar e em que ordem, e quanto
+  controle o desenvolvedor tem sobre esse ciclo.
+- **Abstração** — o nível das peças oferecidas: quanto código é preciso para ir da ideia ao agente,
+  e quanto do que acontece por baixo continua visível.
+- **Modularidade** — o quanto prompts, modelos, ferramentas e memória são componentes trocáveis e
+  reutilizáveis de forma independente.
+
+| Critério | **LangChain 1.x (+ LangGraph)** | **CrewAI** | **AutoGen** |
+|---|---|---|---|
+| **Autonomia** | Ciclo ReAct de agente único pronto (`create_agent`), com controle fino: limite de passos, middleware antes/depois do modelo, pontos de interrupção. A autonomia é *ajustável*. | Alta e orientada a equipes: agentes com papel, objetivo e história delegam tarefas entre si. Menos controle sobre cada passo do ciclo. | Alta e conversacional: agentes resolvem a tarefa trocando mensagens entre si; o fluxo emerge da conversa e é mais difícil de prever e limitar. |
+| **Abstração** | Dois níveis: alto (`create_agent`, LCEL) e baixo (grafo de estados do LangGraph), no mesmo ecossistema. Dá para começar no alto e descer quando preciso. | Muito alta (`Agent`, `Task`, `Crew`): produtiva para o caso previsto, opaca fora dele. | Média: abstrai a conversa entre agentes; ferramentas e memória exigem mais montagem manual. |
+| **Modularidade** | Tudo é `Runnable`: prompt, modelo, parser, ferramenta e retriever se compõem com `\|` e se trocam isoladamente. Integrações separadas por pacote. | Modular no nível de agentes e tarefas; os componentes internos (prompt, parser) são menos expostos. | Modular no nível de agentes; composição de etapas internas é menos padronizada. |
+| **Ajuste ao problema** | Um agente único, com 9 ferramentas, memória por sessão e avaliação de trajetória. | Pensado para vários agentes com papéis — mais do que este projeto precisa hoje. | Pensado para conversa entre agentes — idem. |
+
+**Por que LangChain.** O Maré é, nesta disciplina, **um** agente — e o trabalho exige enxergar e
+avaliar cada decisão dele. Três fatos objetivos pesaram:
+
+1. **Continuidade do MVP.** A chain de triagem da fase 1 é LCEL; no LangChain ela entra como peça do
+   roteador e as ferramentas reutilizam os mesmos prompts e parsers. Em CrewAI ou AutoGen o MVP teria
+   de ser reescrito no vocabulário de equipes ou de conversas.
+2. **Autonomia com rédea.** `create_agent` entrega o ciclo ReAct e, ao mesmo tempo, deixa limitar
+   passos, sumarizar o histórico por middleware e persistir o estado por sessão. Para um assistente que
+   lida com datas e valores, autonomia *controlável* vale mais que autonomia máxima.
+3. **Observabilidade e avaliação nativas.** O rastro de cada execução vai para o LangSmith sem código
+   extra, e a fase 5 depende disso para comparar a trajetória de ferramentas executada com a esperada.
+
+CrewAI e AutoGen passam a fazer sentido quando houver vários agentes especializados — o tema da
+próxima disciplina. Como o `create_agent` é construído sobre o LangGraph, essa evolução não exige
+trocar de base.
+
+#%% md
+## 2. O agente ReAct: ferramentas e memória básica
+
+O padrão **ReAct** alterna *raciocinar* (o modelo decide o próximo passo), *agir* (chama uma
+ferramenta) e *observar* (lê o resultado), até ter o suficiente para responder. No LangChain 1.x esse
+ciclo é o `create_agent`; a "memória básica" é o histórico da sessão guardado por um *checkpointer*.
+
+Começamos com três ferramentas: uma de lógica fixa e as duas APIs externas.
+
+#%% code
+from langgraph.checkpoint.memory import InMemorySaver
+from hospedagem_agente import agent
+from hospedagem_agente.exibir import mostrar_turno
+from hospedagem_agente.tools import calcular_estadia, feriados_nacionais, previsao_do_tempo, verificar_disponibilidade
+
+ferramentas_iniciais = [calcular_estadia, verificar_disponibilidade, feriados_nacionais, previsao_do_tempo]
+agente = agent.criar_agente(ferramentas=ferramentas_iniciais, checkpointer=InMemorySaver())
+
+for f in ferramentas_iniciais:
+    print(f"- {f.name}: {f.description.splitlines()[0]}")
+
+#%% md
+**Uma pergunta que exige encadear duas ferramentas.** "O feriado" não diz a data: o agente precisa
+descobri-la e só então olhar o calendário.
+
+#%% code
+_ = mostrar_turno(agente, "Tenho vaga no próximo feriado?", "fase2")
+
+#%% md
+**Memória entre turnos.** A pergunta seguinte só faz sentido com o turno anterior ("esses dias").
+
+#%% code
+_ = mostrar_turno(agente, "E como vai estar o tempo nesse dia?", "fase2")
+
+#%% code
+_ = mostrar_turno(agente, "Quanto ficaria uma estadia de 7 noites a partir de 4 de janeiro de 2027?", "fase2")
+
+#%% md
+**Quando não usar ferramenta.** Um agente também decide *não* agir.
+
+#%% code
+_ = mostrar_turno(agente, "Obrigado, por enquanto é só!", "fase2")
+
+#%% md
+## 3. Chains sequenciais e paralelas
+
+Nem toda etapa precisa de um agente. Quando o fluxo é conhecido, uma chain é mais barata e previsível.
+
+**Sequencial** — a saída de uma etapa é a entrada da seguinte: triagem estruturada → resposta curta
+que usa a triagem.
+
+#%% code
+from hospedagem_agente import chains
+
+pedido = "A Marina chega dia 14 com uma criança pequena; preciso deixar o berço montado?"
+print(chains.criar_chain_sequencial().invoke({"pedido": pedido}))
+
+#%% md
+**Paralela** — três análises independentes do mesmo pedido, executadas ao mesmo tempo com
+`RunnableParallel`. O tempo total fica próximo do ramo mais lento, não da soma dos três.
+
+#%% code
+import time
+
+paralela = chains.criar_chain_paralela()
+inicio = time.perf_counter()
+saida = paralela.invoke({"pedido": "Hola! ¿Puedo llegar a las 12 del mediodía el día 4 de diciembre?"})
+duracao_paralela = time.perf_counter() - inicio
+
+print(f"3 ramos em paralelo: {duracao_paralela:.1f}s\n")
+print("idioma :", saida["idioma"])
+print("resumo :", saida["resumo"])
+print("triagem:", saida["triagem"].model_dump_json())
+
+#%% md
+## 4. Roteamento dinâmico
+
+Aqui o caminho é escolhido **em tempo de execução**: a triagem classifica a intenção e um
+`RunnableLambda` devolve a chain especialista correspondente (dados, regras ou conversa). É o
+equivalente moderno do `RouterChain`, com a vantagem de a regra de roteamento ser uma função Python
+testável (`escolher_rota`).
+
+#%% code
+import inspect
+print(inspect.getsource(chains.escolher_rota))
+print(inspect.getsource(chains.criar_chain_roteadora))
+
+#%% code
+roteadora = chains.criar_chain_roteadora()
+for pedido in ["Quem chega essa semana?",
+               "Qual é a senha do wi-fi?",
+               "Bom dia! Tudo bem?"]:
+    r = roteadora.invoke({"pedido": pedido})
+    print(f"[rota: {r['rota']:8}] {pedido}\n    -> {r['resposta']}\n")
+
+#%% md
+**Roteador x agente.** O roteador escolhe *um* caminho entre opções fixas — é barato e previsível,
+mas não encadeia passos. O agente da seção 2 decide passo a passo e pode combinar ferramentas. No
+Maré, o roteamento fica dentro de etapas de fluxo conhecido; a conversa com o anfitrião é do agente.
+
+#%% md
+## 5. API externa via function calling
+
+**Function calling** é o mecanismo pelo qual o modelo, em vez de responder com texto, devolve um
+pedido estruturado: *"chame a função X com estes argumentos"*. O modelo não executa nada; ele só
+decide e preenche os argumentos de acordo com o esquema da ferramenta.
+
+O Maré integra duas APIs web públicas e reais, sem chave:
+
+| Ferramenta | API | Para quê |
+|---|---|---|
+| `previsao_do_tempo` | Open-Meteo (`api.open-meteo.com`) | Clima no dia de um check-in |
+| `feriados_nacionais` | BrasilAPI (`brasilapi.com.br`) | Feriados e datas de alta procura |
+
+Primeiro, o que o modelo enxerga — o esquema gerado a partir da assinatura e da docstring:
+
+#%% code
+import json
+from langchain_core.utils.function_calling import convert_to_openai_tool
+
+print(json.dumps(convert_to_openai_tool(previsao_do_tempo), indent=2, ensure_ascii=False))
+
+#%% md
+Agora o *function calling* isolado: o modelo recebe a pergunta e devolve a chamada, sem executá-la.
+
+#%% code
+from langchain_core.messages import HumanMessage, SystemMessage
+from hospedagem_agente import modelos
+
+modelo_com_ferramentas = modelos.obter_chat().bind_tools([previsao_do_tempo, feriados_nacionais])
+resposta = modelo_com_ferramentas.invoke([
+    SystemMessage(f"Hoje é {config.hoje().isoformat()}. Use as ferramentas quando precisar de dados externos."),
+    HumanMessage("Vai chover em Ubatuba no sábado, dia 14?"),
+])
+print("Texto devolvido:", repr(resposta.content))
+print("Chamada pedida :", resposta.tool_calls)
+
+#%% md
+A chamada é executada pelo nosso código — é uma requisição HTTP **real** à API:
+
+#%% code
+chamada = resposta.tool_calls[0]
+print(previsao_do_tempo.invoke(chamada["args"]))
+
+#%% code
+print(feriados_nacionais.invoke({"ano": config.hoje().year}))
+
+#%% md
+A ferramenta trata as falhas do mundo real em vez de deixá-las chegar ao modelo como exceção:
+
+#%% code
+from datetime import timedelta
+
+print(previsao_do_tempo.invoke({"data": (config.hoje() + timedelta(days=40)).isoformat()}))
+print(previsao_do_tempo.invoke({"data": "sábado que vem"}))
+
+#%% md
+## 6. O prompt do agente: PTCF, few-shot e chain-of-thought
+
+O prompt de sistema segue o framework **PTCF**:
+
+| Bloco | O que define | No Maré |
+|---|---|---|
+| **P**ersona | Quem o agente é e para quem trabalha | "Maré", assistente *do anfitrião* (não do hóspede); prefere dizer "não sei" a inventar |
+| **T**ask | O que fazer e como decidir | Tarefas do domínio, os 4 passos de raciocínio e as regras de decisão ("dados de reserva sempre do banco") |
+| **C**ontext | O que ele precisa saber | Data de hoje, dados do imóvel, convenções (uma reserva ocupa do check-in ao check-out exclusive) |
+| **F**ormat | Como responder | Português, datas dd/mm/aaaa, valores em reais, citar a fonte, rascunhos marcados |
+
+#%% code
+from hospedagem_agente import prompts
+
+print(prompts.prompt_sistema(config.hoje()))
+
+#%% md
+### Few-shot learning
+
+Os exemplos dentro do bloco **Tarefa** não são perguntas fáceis: são os **casos ambíguos** do domínio,
+aqueles em que um agente sem orientação escolhe a ferramenta errada ou responde de memória.
+
+| Caso ambíguo | O que o exemplo ensina |
+|---|---|
+| "Tenho vaga no feriado?" | "O feriado" não é uma data: primeiro descobrir qual, depois o calendário |
+| "Vai chover quando a Marina chegar?" | A data vem do banco; só então a API de clima |
+| "Pode levar o cachorro e quanto fica para 4 noites?" | Dois pedidos numa frase: separar, e tratar a informação que falta |
+| "Obrigado, era só isso!" | Nem tudo pede ferramenta |
+
+Os mesmos exemplos existem como `FewShotChatMessagePromptTemplate`, para uso em chains:
+
+#%% code
+for m in prompts.prompt_few_shot().format_messages()[:4]:
+    print(f"[{m.type}] {m.content}\n")
+
+#%% md
+### Chain-of-thought
+
+O prompt manda raciocinar em quatro passos (o que foi pedido → o que falta → qual ferramenta e em que
+ordem → conferir). Para esse raciocínio ser **depurável**, ele precisa ficar registrado em algum lugar.
+No Maré isso acontece em três pontos:
+
+1. **Na trajetória do agente** — a sequência Ação/Observação mostrada na seção 2 é o raciocínio
+   externalizado: dá para ver que ele buscou o feriado *antes* da disponibilidade.
+2. **Em campos de raciocínio nas saídas estruturadas** — a ferramenta de text-to-query pede ao modelo
+   primeiro o `raciocinio` (tabelas, filtros, datas) e só depois o `sql`. Escrever o raciocínio antes
+   melhora a consulta e deixa a explicação disponível quando o SQL sai errado.
+3. **No parecer da verificação** (fase 5), que explica afirmação por afirmação por que a resposta foi aceita.
+
+Abaixo, o ponto 2 em ação:
+
+#%% code
+from hospedagem_agente.tools import sql as ferramenta_sql
+
+consulta = ferramenta_sql.gerar_consulta("Quanto faturei em outubro de 2026?")
+print("Raciocínio:", consulta.raciocinio)
+print("\nSQL:", consulta.sql)
+
+#%% md
+E o efeito do few-shot + chain-of-thought no comportamento: a mesma pergunta ambígua, com o prompt
+PTCF completo e com um prompt mínimo.
+
+#%% code
+from langchain.agents import create_agent
+
+agente_minimo = create_agent(model=modelos.obter_chat(), tools=ferramentas_iniciais,
+                             system_prompt="Você é um assistente de um imóvel de temporada.",
+                             checkpointer=InMemorySaver())
+pergunta = "Tenho vaga no feriado?"
+
+print("=== Prompt mínimo ===")
+texto_min, traj_min = agent.conversar(agente_minimo, pergunta, "comparacao")
+print("Ferramentas:", [c.nome for c in traj_min]); print("Resposta:", texto_min)
+
+print("\n=== Prompt PTCF (few-shot + passo a passo) ===")
+texto_ptcf, traj_ptcf = agent.conversar(agente, pergunta, "comparacao")
+print("Ferramentas:", [c.nome for c in traj_ptcf]); print("Resposta:", texto_ptcf)
+
+#%% md
+## 7. Componentes de confiabilidade
+
+### 7.1 Output parser com tratamento de erro
+
+Modelos às vezes devolvem JSON inválido ou fora do esquema. `triagem_com_tratamento` aplica uma
+política em três degraus: (1) tenta interpretar; (2) se falhar, devolve o erro do parser ao modelo e
+pede correção — uma única vez; (3) se falhar de novo, usa um valor padrão seguro (`intencao="outro"`),
+registrando o problema no log. O sistema nunca quebra por causa de uma resposta malformada.
+
+Para **provocar** a falha de forma reproduzível, usamos um modelo falso que erra na primeira resposta:
+
+#%% code
+import logging
+from langchain_core.language_models.fake_chat_models import FakeListChatModel
+
+logging.basicConfig(level=logging.WARNING, format="%(levelname)s | %(name)s | %(message)s", force=True)
+
+json_valido = ('{"intencao": "duvida_regras", "nome_hospede": null, "data_inicio": null, "data_fim": null, '
+               '"numero_pessoas": null, "urgencia": "baixa", "resumo": "Quer a senha do wi-fi."}')
+
+print("Caso A — erra uma vez, corrige na segunda:")
+print("  ", chains.triagem_com_tratamento("Qual a senha do wifi?",
+                                          modelo=FakeListChatModel(responses=["Claro! A intenção é dúvida.", json_valido])))
+
+print("\nCaso B — erra duas vezes, cai no valor padrão:")
+print("  ", chains.triagem_com_tratamento("Qual a senha do wifi?",
+                                          modelo=FakeListChatModel(responses=["não é json", '{"intencao": "inexistente"}'])))
+
+#%% code
+# Com o modelo real, o caminho normal:
+print(chains.triagem_com_tratamento("Qual a senha do wifi?"))
+
+#%% md
+### 7.2 Memória configurada
+
+Três estratégias para o histórico da conversa, e o que cada uma custa:
+
+| Estratégia | Como funciona | Vantagem | Problema |
+|---|---|---|---|
+| **Buffer** completo | Guarda todas as mensagens | Nada se perde | Cresce sem limite: custo e latência sobem a cada turno e um dia estoura a janela de contexto |
+| **Limite de tokens** (janela deslizante) | Mantém só as últimas mensagens que cabem em N tokens | Custo previsível | Esquece o começo da conversa de forma abrupta |
+| **Resumo** | Condensa as mensagens antigas em poucas frases | Preserva o essencial do começo | Custa uma chamada extra ao modelo; o resumo pode perder detalhes |
+
+**Volume esperado no Maré:** conversas curtas a médias (5 a 30 turnos), mas com mensagens *pesadas* —
+o resultado de uma consulta SQL ou de uma busca nos documentos tem centenas de tokens. Por isso o
+agente combina as duas últimas: **resumo quando o histórico passa de 3.000 tokens, mantendo as 12
+mensagens mais recentes intactas** (`SummarizationMiddleware`). As mensagens recentes ficam literais —
+é nelas que estão as referências como "ela" e "esse dia" — e o que é antigo vira resumo, não sumiço.
+
+#%% code
+from langchain_core.messages import AIMessage
+from langchain_core.messages.utils import count_tokens_approximately
+from hospedagem_agente import memory
+
+historico = [SystemMessage("Você é o Maré.")]
+for i in range(1, 41):
+    historico += [HumanMessage(f"Pergunta {i}: como está a reserva número {i}? " + "detalhe " * 30),
+                  AIMessage(f"Resposta {i}: a reserva {i} está confirmada. " + "detalhe " * 30)]
+
+aparado = memory.aparar(historico)
+print(f"Buffer completo  : {len(historico):3} mensagens, ~{count_tokens_approximately(historico)} tokens")
+print(f"Janela deslizante: {len(aparado):3} mensagens, ~{count_tokens_approximately(aparado)} tokens "
+      f"(limite: {memory.MAX_TOKENS_JANELA})")
+print("Mantém a mensagem de sistema:", aparado[0].type == "system",
+      "| primeira mensagem mantida:", aparado[1].content[:22], "| última:", aparado[-1].content[:12])
+
+#%% code
+conversa_antiga = [
+    HumanMessage("A Marina Costa chega dia 14/11 com o marido e uma filha pequena."),
+    AIMessage("Anotado. A reserva dela vai de 14 a 17/11, 3 pessoas, R$ 1.350,00."),
+    HumanMessage("Ela pediu berço. Combinei que deixo montado no quarto principal."),
+    AIMessage("Certo: berço montado no quarto principal para a chegada da Marina."),
+]
+print("Resumo das mensagens antigas:\n", memory.resumir(conversa_antiga))
+
+#%% code
+# O agente já vem com essa configuração de memória:
+print(inspect.getsource(agent.criar_agente))
+
+#%% md
+### 7.3 FAISS como ferramenta de busca semântica
+
+O domínio exige conhecimento que não está no banco nem no modelo: as regras **desta** casa. Elas ficam
+em um índice vetorial FAISS, exposto ao agente como a ferramenta `buscar_regras_da_casa`. O agente
+decide quando consultá-la; a resposta volta com a fonte de cada trecho.
+
+#%% code
+from hospedagem_agente import rag
+from hospedagem_agente.tools import buscar_regras_da_casa
+
+indice = rag.carregar_indice()
+print("Trechos no índice:", indice.index.ntotal, "| dimensão dos vetores:", indice.index.d)
+print()
+print(buscar_regras_da_casa.invoke({"pergunta": "Qual é a senha do wi-fi?"})[:700])
+
+#%% code
+agente_com_rag = agent.criar_agente(ferramentas=[*ferramentas_iniciais, buscar_regras_da_casa], checkpointer=InMemorySaver())
+_ = mostrar_turno(agente_com_rag, "O hóspede pode fumar na varanda? E se ficar cheiro dentro de casa?", "rag", limite=200)
+
+#%% md
+### 7.4 Callbacks para logging e depuração
+
+`LogCallback` (um `BaseCallbackHandler`) registra o início e o fim de cada chamada de modelo e de
+ferramenta, com a duração. Serve para depurar localmente — *qual ferramenta foi chamada, com que
+entrada, quanto demorou* — sem depender de serviço externo.
+
+#%% code
+logging.basicConfig(level=logging.WARNING, format="%(asctime)s | %(message)s", datefmt="%H:%M:%S", force=True)
+logging.getLogger("hospedagem").setLevel(logging.INFO)   # só os eventos do nosso callback
+
+log = chains.LogCallback()
+texto, _ = agent.conversar(agente_com_rag, "Vai chover no próximo feriado?", "log", callbacks=[log])
+logging.getLogger("hospedagem").setLevel(logging.WARNING)
+print("\nResposta:", texto)
+
+#%% code
+# Os mesmos eventos ficam disponíveis em memória, para análise:
+import collections
+
+tempo_por_tipo = collections.defaultdict(float)
+for e in log.eventos:
+    if "duracao_s" in e:
+        tempo_por_tipo["modelo" if e["tipo"].startswith("llm") else f"ferramenta:{e['nome']}"] += e["duracao_s"]
+for nome, segundos in sorted(tempo_por_tipo.items(), key=lambda par: -par[1]):
+    print(f"{segundos:6.2f}s  {nome}")
+
+#%% md
+## 8. Justificativa das escolhas de confiabilidade
+
+| Componente | Escolha | Por quê | Alternativa descartada |
+|---|---|---|---|
+| **Parser** | `PydanticOutputParser` + uma nova tentativa com o erro + valor padrão | A triagem alimenta o roteador: um JSON inválido não pode derrubar o fluxo. Uma nova tentativa resolve a maioria dos casos (o modelo vê o próprio erro); o padrão `outro` leva à rota de conversa, que é inofensiva. | Tentar indefinidamente: custo e latência imprevisíveis. Aceitar texto livre: empurra o problema para o resto do sistema. |
+| **Memória** | Resumo acima de 3.000 tokens + 12 mensagens recentes literais | As mensagens são pesadas (resultados de ferramentas); buffer puro encarece cada turno. As 12 últimas literais preservam as referências anafóricas; o resumo preserva nomes, datas e combinados do começo. | Buffer: cresce sem limite. Só janela: esquece abruptamente o que foi combinado no início. |
+| **FAISS** | Índice local, em disco, como ferramenta | São ~40 trechos de 5 documentos: cabe em memória, não precisa de servidor, e o índice vai junto na entrega (reprodutível). Como ferramenta, o agente só paga a busca quando a pergunta pede. | Banco vetorial gerenciado: infraestrutura sem ganho nesse volume. Colocar os documentos inteiros no prompt: ~4.000 tokens a mais em **todo** turno. |
+| **Callbacks** | `LogCallback` local + rastro no LangSmith | O log local funciona sem credencial e mostra duração por etapa; o LangSmith guarda o rastro completo para a avaliação da fase 5. Os dois usam o mesmo mecanismo de callbacks, sem alterar o agente. | `print` espalhado pelo código: não captura as chamadas internas do agente. |
+
+## 9. Resumo da fase 2
+
+- A chain virou **agente ReAct** (`create_agent`), que encadeia ferramentas e decide quando não usar nenhuma.
+- **Duas APIs externas reais** integradas por function calling, com tratamento de falhas.
+- **Chains** sequencial, paralela e roteadora para os fluxos de caminho conhecido.
+- **Prompt PTCF** com few-shot dos casos ambíguos e raciocínio em passos, registrado na trajetória e em saídas estruturadas.
+- **Confiabilidade:** parser tolerante a erro, memória com resumo, FAISS como ferramenta e callbacks de log.
+
+**Próxima fase:** memória de curto e longo prazo — o agente vira um chatbot que lembra entre sessões.

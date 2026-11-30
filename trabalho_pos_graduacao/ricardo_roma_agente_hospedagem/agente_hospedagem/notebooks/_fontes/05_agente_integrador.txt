@@ -1,0 +1,497 @@
+#%% md
+# Fase 5 — O agente integrador: verificação de respostas e avaliação com LangSmith
+
+**Projeto:** Maré, agente de gestão da Casa Maré Alta · **Autor:** Ricardo Vieira Roma
+
+**Itens de rubrica cobertos neste notebook**
+
+| # | Item | Seção |
+|---|---|---|
+| 5.1 | Mecanismo de verificação de consistência factual e coerência lógica | 1 |
+| 5.2 | Agente único integrando ferramentas de RAG, SQL e API sob um mesmo executor | 2 |
+| 5.3 | Executor do agente (`create_openai_tools_agent` + `AgentExecutor` → `create_agent`) | 2 |
+| 5.4 | Histórico de conversa integrado ao agente com `RunnableWithMessageHistory` | 3 |
+| 5.5 | Agente completo integrado a uma interface Streamlit | 5 |
+| 5.6 | Avaliação de qualidade e de trajetória no LangSmith, com conclusões a partir das métricas | 4 |
+
+{{TABELA_RUBRICA}}
+
+#%% code
+{{PREPARO}}
+
+#%% code
+import seed_db
+from hospedagem_agente import db
+
+seed_db.popular()
+print(len(db.listar_hospedes()), "hóspedes |", len(db.listar_reservas()), "reservas")
+
+#%% md
+## 1. A camada de verificação
+
+Um agente pode chamar a ferramenta certa, receber o dado certo — e ainda assim escrever a resposta
+errada (trocar uma data, somar errado, concluir o que os dados não dizem). A verificação confere a
+resposta **contra a evidência do próprio turno**: as saídas das ferramentas que o agente chamou.
+
+Ela faz duas checagens em uma única chamada de modelo com saída estruturada:
+
+1. **Consistência factual, por inferência de linguagem natural (NLI).** A resposta é quebrada em
+   afirmações, e cada uma recebe um dos três rótulos clássicos de NLI em relação à evidência:
+   **sustentada** (*entailment*), **contradita** (*contradiction*) ou **neutra** (*neutral*).
+2. **Coerência lógica.** A resposta se contradiz? A conclusão segue das premissas? ("são 3 noites,
+   então tem o desconto de 7 noites" é incoerente mesmo que cada número esteja certo.)
+
+A resposta é **reprovada** se houver ao menos uma afirmação contradita ou um problema lógico.
+Afirmações neutras não reprovam: a evidência de um turno não cobre o que foi dito em turnos
+anteriores, então "não está na evidência" não significa "é falso".
+
+#%% code
+import inspect
+from hospedagem_agente import verificacao
+
+print(inspect.getsource(verificacao.Afirmacao))
+print(inspect.getsource(verificacao.Parecer).split("def contar")[0])
+
+#%% code
+print(verificacao.PROMPT_VERIFICACAO.messages[0].prompt.template)
+
+#%% md
+### O verificador isolado: uma resposta correta e duas com defeito
+
+A evidência é real: vem das ferramentas, sobre o banco de exemplo.
+
+#%% code
+from hospedagem_agente.tools import calcular_estadia, consultar_reservas_sql
+
+evidencias = [
+    consultar_reservas_sql.invoke({"pergunta": "Quando a Marina Costa chega, quando sai e quanto pagou?"}),
+    calcular_estadia.invoke({"checkin": "2026-11-14", "checkout": "2026-11-17"}),
+]
+for e in evidencias:
+    print(e, "\n")
+
+#%% code
+def mostrar_parecer(resposta: str, p) -> None:
+    print(f"Resposta: {resposta}")
+    print(f"=> {'APROVADA' if p.aprovado else 'REPROVADA'} | coerente: {p.coerente}")
+    for a in p.afirmacoes:
+        print(f"   [{a.rotulo:10}] {a.texto}" + (f"\n                evidência: {a.evidencia}" if a.evidencia else ""))
+    for problema in p.problemas_logicos:
+        print(f"   [lógica    ] {problema}")
+    print()
+
+respostas = {
+    "correta": "A Marina Costa chega em 14/11/2026 e sai em 17/11/2026. São 3 noites, no total de R$ 1.350,00.",
+    "forjada (data errada e conclusão que não segue)":
+        "A Marina chega dia 20/11 e, como são 3 noites, ela ganha o desconto semanal de 10%.",
+    "com afirmação fora da evidência": "A Marina Costa chega em 14/11/2026. Ela é médica e mora em Campinas.",
+}
+for rotulo, resposta in respostas.items():
+    print(f"--- {rotulo} ---")
+    mostrar_parecer(resposta, verificacao.verificar(resposta, evidencias))
+
+#%% md
+O terceiro caso mostra o **limite** assumido: "é médica e mora em Campinas" não está na evidência,
+recebe o rótulo *neutra* e não reprova a resposta. O parecer, porém, fica visível para o anfitrião
+(na aplicação, cada afirmação aparece com seu rótulo), e essa escolha é discutida nas limitações.
+
+### A verificação como parte do agente
+
+A verificação não é um relatório à parte: ela está dentro de `responder()`, a função que a aplicação
+Streamlit e a avaliação chamam. O fluxo:
+
+```
+pergunta ─► agente responde ─► chamou ferramenta? ── não ──► devolve a resposta
+                                     │ sim
+                                     ▼
+                               verificar(resposta, saídas das ferramentas)
+                                     │
+                     aprovada ◄──────┴──────► reprovada
+                        │                         │
+                 devolve + parecer      agente refaz UMA vez, recebendo o parecer
+                                                  │
+                                         verifica de novo ─► ainda reprovada? devolve com AVISO visível
+```
+
+#%% code
+from hospedagem_agente import agent
+
+print(inspect.getsource(agent.responder))
+
+#%% code
+# Caminho normal: resposta aprovada de primeira.
+from langgraph.checkpoint.memory import InMemorySaver
+
+maré = agent.criar_agente(checkpointer=InMemorySaver())
+r = agent.responder("Quando a Marina Costa chega e quanto ela pagou?", "verif-1", agente=maré)
+print("Ferramentas:", [c.nome for c in r.ferramentas], "| refeita:", r.refeita, "\n")
+mostrar_parecer(r.texto, r.parecer)
+
+#%% md
+**Injeção de falha.** Para ver o ciclo de correção funcionando, troco a primeira resposta do agente
+por uma resposta errada (a evidência das ferramentas continua sendo a real). É uma falha *provocada*,
+para demonstração: o que se observa é a reação do sistema.
+
+#%% code
+import logging
+
+logging.basicConfig(level=logging.WARNING, format="%(levelname)s | %(message)s", force=True)
+conversar_original, chamadas = agent.conversar, {"n": 0}
+
+def conversar_com_falha(agente, pergunta, sessao, callbacks=None):
+    texto, trajetoria = conversar_original(agente, pergunta, sessao, callbacks)
+    chamadas["n"] += 1
+    if chamadas["n"] == 1:
+        texto = "A Marina Costa chega em 20/11/2026 e pagou R$ 2.835,00, já com o desconto semanal."
+        print("[falha injetada] 1ª resposta trocada por:", texto, "\n")
+    return texto, trajetoria
+
+agent.conversar = conversar_com_falha
+try:
+    r = agent.responder("Quando a Marina Costa chega e quanto ela pagou?", "verif-2",
+                        agente=agent.criar_agente(checkpointer=InMemorySaver()))
+finally:
+    agent.conversar = conversar_original
+
+print("\nResposta refeita:", r.refeita, "| chamadas ao agente:", chamadas["n"], "\n")
+mostrar_parecer(r.texto, r.parecer)
+
+#%% md
+## 2. O agente único: RAG, SQL e APIs sob um mesmo executor
+
+Tudo o que foi construído nas fases anteriores converge aqui em **um** agente. No LangChain 1.x, o
+papel que `create_openai_tools_agent` + `AgentExecutor` cumpriam — ligar as ferramentas ao modelo e
+executar o ciclo de chamadas até a resposta final — é do `create_agent`: o executor é o próprio grafo
+que ele devolve.
+
+#%% code
+print(inspect.getsource(agent.criar_agente))
+
+#%% code
+from collections import defaultdict
+from hospedagem_agente.tools import CATALOGO
+
+maré = agent.criar_agente(checkpointer=InMemorySaver())
+por_tipo = defaultdict(list)
+for f in agent.TODAS_AS_FERRAMENTAS:
+    por_tipo[CATALOGO[f.name]["tipo"]].append(f.name)
+
+print(f"Executor: {type(maré).__name__} | nós do grafo: {[n for n in maré.get_graph().nodes if not n.startswith('__')]}")
+print(f"\n{len(agent.TODAS_AS_FERRAMENTAS)} ferramentas sob o mesmo executor, de {len(por_tipo)} categorias:")
+for tipo, nomes in por_tipo.items():
+    print(f"  {tipo:14} {nomes}")
+
+#%% md
+**Um turno que combina três categorias** — SQL (a reserva), API (o clima) e RAG (a regra) — decidido
+inteiramente pelo agente:
+
+#%% code
+from hospedagem_agente.exibir import formatar_ciclo
+
+pergunta = ("A Marina Costa chega quando? Vai chover nesse dia? "
+            "E ela perguntou se pode levar o cachorrinho dela: pode?")
+r = agent.responder(pergunta, "integrador", agente=maré)
+print(formatar_ciclo(agent.mensagens_da_sessao(maré, "integrador"), limite=240))
+print("\nCategorias usadas neste turno:", sorted({CATALOGO[c.nome]["tipo"] for c in r.ferramentas}))
+print("Verificação:", r.parecer.resumo().splitlines()[0])
+
+#%% code
+# Segundo turno na mesma sessão: memória de curto prazo + memória de longo prazo + ferramenta semântica.
+r = agent.responder("Então escreva a mensagem de boas-vindas para ela, já avisando do que você descobriu.",
+                    "integrador", agente=maré)
+print("Ferramentas:", [c.nome for c in r.ferramentas], "\n")
+print(r.texto)
+
+#%% md
+## 3. Histórico de conversa: `RunnableWithMessageHistory` e o checkpointer
+
+`RunnableWithMessageHistory` envolve um Runnable e, a cada chamada, (1) carrega o histórico da sessão
+indicada em `session_id`, (2) injeta-o na entrada e (3) grava a nova troca de mensagens. Abaixo ele é
+integrado **ao agente**: o agente é criado sem memória própria (`checkpointer=False`) e todo o
+histórico passa a vir do `RunnableWithMessageHistory`.
+
+#%% code
+import warnings
+from langchain_core._api.deprecation import LangChainDeprecationWarning
+
+warnings.simplefilter("ignore", LangChainDeprecationWarning)   # estas classes são da geração anterior da API
+
+from langchain_core.chat_history import InMemoryChatMessageHistory
+from langchain_core.messages import HumanMessage
+from langchain_core.runnables import RunnableLambda
+from langchain_core.runnables.history import RunnableWithMessageHistory
+
+agente_sem_memoria = agent.criar_agente(checkpointer=False, com_resumo=False)
+
+# Adaptação de formato: {entrada, historico} -> estado do agente -> última mensagem (a resposta).
+agente_como_runnable = (
+    RunnableLambda(lambda x: {"messages": [*x["historico"], HumanMessage(x["entrada"])]})
+    | agente_sem_memoria
+    | RunnableLambda(lambda estado: estado["messages"][-1])
+)
+
+historicos: dict[str, InMemoryChatMessageHistory] = {}
+
+def historico_da_sessao(session_id: str) -> InMemoryChatMessageHistory:
+    return historicos.setdefault(session_id, InMemoryChatMessageHistory())
+
+agente_com_historico = RunnableWithMessageHistory(
+    agente_como_runnable, historico_da_sessao,
+    input_messages_key="entrada", history_messages_key="historico",
+)
+
+def perguntar(texto: str, sessao: str) -> str:
+    return agente_com_historico.invoke({"entrada": texto}, config={"configurable": {"session_id": sessao}}).content
+
+print("1>", perguntar("Quando a Marina Costa chega?", "sessao-A"))
+print("2>", perguntar("E quanto ela pagou?", "sessao-A"))
+print("\nMesma pergunta em outra sessão (sem o histórico):")
+print("  >", perguntar("E quanto ela pagou?", "sessao-B"))
+print(f"\nHistórico guardado: sessao-A = {len(historicos['sessao-A'].messages)} mensagens | "
+      f"sessao-B = {len(historicos['sessao-B'].messages)} mensagens")
+print("Tipos em sessao-A:", [m.type for m in historicos["sessao-A"].messages])
+
+#%% md
+Funciona: o segundo turno resolve "ela" pelo histórico, e a sessão B não enxerga a sessão A.
+
+**Por que o Maré final usa o checkpointer, e não este envoltório.** Os dois mantêm a memória ao longo
+da sessão; a diferença está no que é guardado e onde:
+
+| | `RunnableWithMessageHistory` | Checkpointer do agente (adotado) |
+|---|---|---|
+| O que guarda | Só a pergunta e a resposta final de cada turno (veja os tipos acima: `human`, `ai`) | O estado completo: também as chamadas de ferramenta e seus resultados |
+| Efeito prático | No turno 2 o agente não vê mais o resultado do SQL do turno 1; se precisar do dado, consulta de novo | O resultado já consultado continua disponível; menos chamadas repetidas |
+| Persistência | Depende da classe de histórico escolhida | `SqliteSaver`: sobrevive a reinícios da aplicação |
+| Resumo de conversa longa | Por conta do desenvolvedor | `SummarizationMiddleware`, no mesmo mecanismo |
+| Situação na biblioteca | Geração anterior da API (emite aviso de descontinuação) | Mecanismo atual |
+
+A mesma conversa, com o checkpointer — a memória construída na fase 3:
+
+#%% code
+maré = agent.criar_agente(checkpointer=InMemorySaver())
+for fala in ["Quando a Marina Costa chega?", "E quanto ela pagou?"]:
+    texto, trajetoria = agent.conversar(maré, fala, "sessao-C")
+    print(f"> {fala}\n  {texto}   [ferramentas: {[c.nome for c in trajetoria]}]")
+print("\nTipos guardados em sessao-C:", [m.type for m in agent.mensagens_da_sessao(maré, "sessao-C")])
+
+#%% md
+## 4. Avaliação do agente como sistema, no LangSmith
+
+A avaliação é executada por `avaliacao/rodar.py` (`uv run python -m avaliacao.rodar`). Este notebook
+**lê** os resultados gravados em `relatorio/evidencias/` — reexecutá-lo não dispara novos experimentos.
+
+### 4.1 O que é avaliado
+
+- **Dataset do agente — 15 casos**, cada um com a pergunta, a resposta de referência e a **trajetória
+  de ferramentas esperada**, cobrindo todas as categorias de ferramenta e os casos-limite.
+- **Dataset do verificador — 12 casos** rotulados: 6 respostas corretas e 6 forjadas com um defeito
+  conhecido, contra evidência fixa.
+- **Dois experimentos sobre o mesmo dataset do agente**, para a análise comparativa:
+  - `base` — agente sem as melhorias: busca direta nos documentos e sem verificação de respostas;
+  - `final` — agente integrador: múltiplas consultas no RAG e verificação (NLI + coerência).
+- Cada caso é executado **3 vezes** (45 execuções por experimento), porque o modelo não é determinístico.
+- Data fixa (10/11/2026) e banco de exemplo próprio, para os resultados serem comparáveis entre rodadas.
+
+#%% code
+import json
+import pandas as pd
+from avaliacao import casos, casos_verificador
+
+pd.set_option("display.max_colwidth", 90, "display.width", 220)
+pd.DataFrame([{"categoria": c["categoria"], "pergunta": c["pergunta"],
+               "trajetória esperada": " + ".join(c["ferramentas_esperadas"]) or "(nenhuma)",
+               "alternativas aceitas": len(c.get("alternativas", []))} for c in casos.CASOS])
+
+#%% md
+### 4.2 Os avaliadores
+
+| Avaliador | Mede | Como |
+|---|---|---|
+| `trajetoria_correta` | **Trajetória**: o agente chamou exatamente as ferramentas esperadas? | Determinístico: conjunto de ferramentas chamadas = uma das trajetórias aceitas (ordem e repetição não contam) |
+| `trajetoria_cobertura` | **Trajetória**: que fração das ferramentas esperadas foi chamada? | Determinístico |
+| `qualidade_resposta` | **Qualidade**: a resposta está correta frente à referência? | Juiz LLM com saída estruturada: 1,0 / 0,5 / 0,0 e justificativa |
+| `verificacao_aprovada` | A verificação interna aprovou a resposta final? | Lido do parecer |
+| `veredito_correto` | (experimento do verificador) o veredito bate com o rótulo? | Determinístico |
+
+#%% code
+from avaliacao import avaliadores
+
+print(inspect.getsource(avaliadores.trajetoria_correta))
+print(inspect.getsource(avaliadores.qualidade_resposta))
+
+#%% md
+### 4.3 Resultados
+
+#%% code
+EVID = RAIZ / "relatorio" / "evidencias"
+final = json.loads((EVID / "avaliacao.json").read_text(encoding="utf-8"))
+
+print(f"Dataset: {final['dataset']} | modelo: {final['modelo']} | data fixa: {final['hoje']} | "
+      f"repetições por caso: {final['repeticoes']}")
+tabela = pd.DataFrame({nome: {"execuções": e["execucoes"], **e["medias"], "respostas refeitas": e["refeitas"]}
+                       for nome, e in final["experimentos"].items()}).T
+tabela
+
+#%% code
+# Qualidade da resposta por categoria de caso, nos dois experimentos
+pd.DataFrame({nome: {cat: m["qualidade_resposta"] for cat, m in e["por_categoria"].items()}
+              for nome, e in final["experimentos"].items()})
+
+#%% code
+# Os casos que não tiveram nota máxima no experimento final, um a um
+def imperfeitos(experimento: dict) -> pd.DataFrame:
+    linhas = [{"categoria": c["categoria"], "pergunta": c["pergunta"][:60],
+               "chamadas": " + ".join(c["ferramentas_chamadas"] or []) or "(nenhuma)",
+               "trajetória": c["notas"]["trajetoria_correta"], "qualidade": c["notas"]["qualidade_resposta"],
+               "refeita": c["refeita"], "juiz": (c["justificativa_do_juiz"] or "")[:170]}
+              for c in experimento["casos"]
+              if c["notas"]["qualidade_resposta"] < 1 or c["notas"]["trajetoria_correta"] < 1 or c["refeita"]]
+    return pd.DataFrame(linhas)
+
+imperfeitos(final["experimentos"]["final"])
+
+#%% code
+imperfeitos(final["experimentos"]["base"])
+
+#%% code
+# O experimento do verificador
+v = final["verificador"]
+print(f"Experimento: {v['nome']} | execuções: {v['execucoes']} | acurácia: {v['acuracia']}")
+print(f"Respostas forjadas barradas: {v['forjadas_barradas']} | respostas corretas aprovadas: {v['corretas_aprovadas']}\n")
+resumo = pd.DataFrame(v["casos"]).groupby(["tipo", "aprovado_esperado"]).agg(execuções=("acertou", "size"),
+                                                                              acertos=("acertou", "sum")).reset_index()
+resumo
+
+#%% code
+print("Links no LangSmith (exigem login na conta do autor):")
+print("  dataset do agente      :", final.get("url_dataset"))
+for nome, e in final["experimentos"].items():
+    print(f"  experimento {nome:11}:", e.get("url"))
+print("  experimento verificador:", final["verificador"].get("url"))
+
+#%% md
+### 4.4 A avaliação como ciclo: quatro rodadas
+
+A avaliação não foi rodada uma vez para "tirar a nota". Cada rodada apontou defeitos, que foram
+corrigidos **no agente ou no juiz — nunca nas respostas de referência** — antes da rodada seguinte.
+
+#%% code
+rodadas = [{"rodada": "1 (15 casos × 1)", "base: qualidade": 0.900, "final: qualidade": 0.900,
+            "base: trajetória": 0.933, "final: trajetória": 0.933, "refeitas (final)": 0, "verificador": "—"}]
+for n in (2, 3):
+    r = json.loads((EVID / f"avaliacao_rodada_{n}.json").read_text(encoding="utf-8"))
+    rodadas.append({"rodada": f"{n} (15 casos × 3)",
+                    "base: qualidade": r["experimentos"]["base"]["medias"]["qualidade_resposta"],
+                    "final: qualidade": r["experimentos"]["final"]["medias"]["qualidade_resposta"],
+                    "base: trajetória": r["experimentos"]["base"]["medias"]["trajetoria_correta"],
+                    "final: trajetória": r["experimentos"]["final"]["medias"]["trajetoria_correta"],
+                    "refeitas (final)": r["experimentos"]["final"]["refeitas"],
+                    "verificador": f"{r['verificador']['acuracia']:.0%}"})
+rodadas.append({"rodada": "4 — final (15 casos × 3)",
+                "base: qualidade": final["experimentos"]["base"]["medias"]["qualidade_resposta"],
+                "final: qualidade": final["experimentos"]["final"]["medias"]["qualidade_resposta"],
+                "base: trajetória": final["experimentos"]["base"]["medias"]["trajetoria_correta"],
+                "final: trajetória": final["experimentos"]["final"]["medias"]["trajetoria_correta"],
+                "refeitas (final)": final["experimentos"]["final"]["refeitas"],
+                "verificador": f"{final['verificador']['acuracia']:.0%}"})
+pd.DataFrame(rodadas)
+
+#%% md
+| Rodada | O que as métricas mostraram | O que foi corrigido antes da rodada seguinte |
+|---|---|---|
+| **1** | Trajetória 0,933: no caso de cancelamento o agente respondeu a regra e, sem ninguém pedir, consultou o banco e calculou o reembolso de uma hóspede. Qualidade 0,90: na "armadilha", o SQL filtrou pela data falsa e o agente disse "não encontrei". Dois erros eram do **juiz**: sem saber a data de hoje, julgou 14/11 fora de "próximos 7 dias"; e descontou nota por informação extra correta. | Agente: regras "responda ao que foi perguntado" e "confira pelo nome, não pelo dado afirmado". Juiz: recebe a data de hoje e a instrução de não penalizar informação adicional correta. Passou-se a 3 repetições por caso e criou-se o experimento do verificador. |
+| **2** | Trajetória 1,0 nos dois. O experimento `base` omitiu, nas 3 repetições, a hóspede que chega **hoje** em "quem chega nos próximos 7 dias?". | Regra "hoje está incluído em *próximos N dias*" no agente e no text-to-query; exemplo few-shot do feriado passou a dizer "só o próximo". |
+| **3** | A "armadilha" continuou falhando na maioria das repetições: a regra no prompt do agente não bastava, porque quem escreve o filtro é o text-to-query. | Regra e exemplo no prompt **do text-to-query**: pergunta que cita um hóspede traz todas as reservas dele pelo nome. |
+| **4** | Resultado final: a "armadilha" passa nas 3 repetições dos dois experimentos. Analisado abaixo. | — |
+
+#%% md
+### 4.5 Conclusões a partir das métricas
+
+*(os números citados aqui são os das tabelas acima, geradas dos arquivos de resultado)*
+
+**1. Trajetória.** A partir da rodada 2 o agente chamou exatamente as ferramentas esperadas em todas
+as execuções dos dois experimentos. Escolher a ferramenta certa e encadear duas delas (feriado →
+disponibilidade; reserva → clima) é o comportamento mais estável do sistema. O único erro de
+trajetória visto (rodada 1) foi por *excesso* — ferramenta a mais —, não por falta.
+
+**2. Qualidade.** Fica entre 0,93 e 0,98 nas rodadas com repetição. As perdas se concentram em poucos
+casos, e ler caso a caso (tabelas da seção 4.3) importa mais que a média:
+- *"Tenho vaga no próximo feriado?"* — o agente responde corretamente e, em parte das execuções,
+  acrescenta a situação do feriado seguinte; o juiz desconta por ir "além do pedido". É divergência de
+  critério, não erro de fato.
+- *cancelamento a 3 dias do check-in* — a resposta certa (50%) às vezes vem acompanhada das outras
+  faixas de reembolso, e o juiz desconta meio ponto.
+- *a "armadilha"* — falhou nas rodadas 1 a 3 (o agente dizia não achar a reserva, em vez de corrigir o
+  anfitrião) e passou a ser respondida corretamente na rodada 4, depois da correção no text-to-query.
+  Foi o defeito mais sério que a avaliação revelou.
+
+**3. O juiz também erra.** Na rodada final, uma execução do `base` recebeu nota 0,0 com a justificativa
+"a resposta do assistente está correta" (caso do cálculo de estadia). Notas de juiz LLM têm ruído
+próprio; por isso as conclusões abaixo se apoiam nos casos lidos um a um, e as métricas de trajetória —
+que são determinísticas — são as mais confiáveis do conjunto.
+
+**4. Comparação base × final: o que as métricas permitem — e não permitem — afirmar.**
+Nas três rodadas com repetição, o `final` empatou ou ficou ligeiramente à frente do `base` em qualidade
+(diferenças de 0,00 a 0,05; tabela da seção 4.4). É uma vantagem pequena, da ordem do ruído de 45
+execuções, e a leitura dos casos mostra de onde ela vem:
+- *Múltiplas consultas no RAG.* Na rodada final, o `base` (busca direta) respondeu em uma das execuções
+  que **não haveria reembolso** no cancelamento a 3 dias — o trecho certo não foi recuperado — enquanto o
+  `final` acertou a regra em todas. É o efeito esperado da melhoria, observado no sistema inteiro.
+  Mas ele é raro: na pergunta do "totó", que falha na busca direta isolada, o `base` acerta, porque
+  **o próprio agente reescreve a pergunta** ao chamar a ferramenta ("o hóspede pode deixar o *cachorro*
+  sozinho…"). Dentro do agente, parte do efeito da transformação de consulta é redundante; ela vale como
+  rede de segurança no nível da ferramenta — medida isoladamente na fase 4, leva a recuperação de 8/10
+  para 10/10.
+- *Verificação.* Em 135 execuções do experimento `final` (rodadas 2 a 4), só 2 respostas foram refeitas,
+  e as duas eram **falsos positivos** (a resposta original estava certa; custou uma chamada a mais). O
+  agente raramente contradiz a evidência que ele mesmo acabou de buscar, então a verificação quase não
+  altera a nota do experimento. O valor dela está no experimento próprio: barra **todas** as respostas
+  forjadas e aprova todas as corretas, em 36 execuções por rodada. É um seguro — barato, e que quase não
+  precisou ser acionado nestes 15 casos.
+
+**5. O que a verificação não pega.** Nas rodadas em que a "armadilha" falhou, a resposta errada ("não
+encontrei a reserva") foi **aprovada** pela verificação: ela é coerente com a evidência, porque a
+consulta veio vazia. A verificação confere a resposta contra a evidência, não a qualidade da evidência.
+Um erro na geração do SQL passa por ela — por isso a correção foi feita no text-to-query, e por isso
+existe a conferência `scripts/checar_sql.py`.
+
+**6. Variabilidade.** Com 3 repetições, o mesmo caso recebe notas diferentes em execuções diferentes.
+Uma única execução de 15 casos (rodada 1) teria dado uma impressão enganosa em qualquer direção.
+
+#%% md
+## 5. A interface Streamlit
+
+O agente completo está integrado à aplicação `app.py` (`uv run streamlit run app.py`), que usa o
+mesmo `responder()` deste notebook e o histórico em SQLite:
+
+- **Chat** — cada resposta mostra as ferramentas chamadas (argumentos e resultado) e o parecer da verificação;
+- **Reservas, Hóspedes, Bloqueios** — os formulários que alimentam o banco que o agente consulta;
+- **Lembranças** — a memória de longo prazo, com a opção de apagar cada item.
+
+#%% code
+from IPython.display import Image, display
+
+capturas = RAIZ / "relatorio" / "capturas"
+for arquivo, legenda in [("01_chat_tres_turnos.png", "Três turnos encadeados, com ferramentas e verificação"),
+                         ("02_chat_rag_e_verificacao.png", "Pergunta sobre regra da casa, com o parecer aberto"),
+                         ("06_reserva_salva.png", "Formulário de reservas")]:
+    if (capturas / arquivo).exists():
+        print(legenda)
+        display(Image(filename=str(capturas / arquivo), width=900))
+
+#%% code
+# A aplicação tem testes automatizados que a executam de verdade (streamlit.testing):
+import subprocess, sys
+
+saida = subprocess.run([sys.executable, "-m", "pytest", str(RAIZ / "tests" / "test_app.py"), "-q", "--no-header"],
+                       capture_output=True, text=True, cwd=RAIZ)
+print(saida.stdout.strip().splitlines()[-1])
+
+#%% md
+## 6. Resumo da fase 5
+
+- **Verificação integrada ao agente:** NLI por afirmação + coerência lógica, com uma nova tentativa e aviso visível; 100% de acerto no experimento próprio.
+- **Agente único** com 9 ferramentas de 6 categorias sob um mesmo executor (`create_agent`), combinando SQL, API e RAG no mesmo turno.
+- **Histórico de conversa** demonstrado com `RunnableWithMessageHistory` e com o checkpointer, com a justificativa da escolha.
+- **Avaliação no LangSmith** em quatro rodadas, de qualidade e de trajetória, com análise caso a caso e os limites do que a comparação base × final permite afirmar.
+- **Interface Streamlit** integrada e testada.

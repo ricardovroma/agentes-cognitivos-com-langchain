@@ -1,0 +1,13 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+.superpowers/
+data/*.sqlite
+data/*.sqlite-*
+data/memoria*/
+saida_dummy/
+*.egg-info/
+.playwright-mcp/
+data/memoria_avaliacao*/

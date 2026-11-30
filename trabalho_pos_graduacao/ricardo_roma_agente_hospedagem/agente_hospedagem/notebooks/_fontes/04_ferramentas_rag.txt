@@ -1,0 +1,456 @@
+#%% md
+# Fase 4 — Ferramentas externas e RAG existente: ampliando o alcance do agente
+
+**Projeto:** Maré, agente de gestão da Casa Maré Alta · **Autor:** Ricardo Vieira Roma
+
+**Itens de rubrica cobertos neste notebook**
+
+| # | Item | Seção |
+|---|---|---|
+| 4.1 | Ferramentas estruturadas, diferenciando funções hardcoded de funções semânticas | 1 |
+| 4.2 | Integração com APIs internas ou externas conforme o tipo de uso | 2 |
+| 4.3 | Padrão text-to-query para dados estruturados | 3 |
+| 4.4 | Agente de recuperação usando um índice FAISS existente | 4 |
+| 4.5 | Falha real de recuperação diagnosticada pelos documentos-fonte, com correção justificada | 5, 6 e 7 |
+
+{{TABELA_RUBRICA}}
+
+#%% code
+{{PREPARO}}
+
+#%% code
+import seed_db
+from hospedagem_agente import db
+
+seed_db.popular()
+print(len(db.listar_hospedes()), "hóspedes |", len(db.listar_reservas()), "reservas")
+
+#%% md
+## 1. As ferramentas do agente, com rigor
+
+Cada ferramenta tem três partes explícitas:
+
+- **nome** — o identificador que o modelo usa para chamá-la;
+- **descrição** — a docstring, que diz ao modelo *o que faz* e *quando usar* (é o único "manual" que ele lê);
+- **lógica central** — o código que roda, com um esquema de argumentos validado (Pydantic).
+
+O catálogo abaixo é gerado do próprio código (`tools.CATALOGO` e as ferramentas registradas no agente).
+
+#%% code
+from hospedagem_agente import agent
+from hospedagem_agente.tools import CATALOGO
+
+print(f"{len(agent.TODAS_AS_FERRAMENTAS)} ferramentas registradas no agente\n")
+for f in agent.TODAS_AS_FERRAMENTAS:
+    info = CATALOGO[f.name]
+    argumentos = ", ".join(f"{n}: {c.get('type', 'opcional')}" for n, c in f.args.items())
+    print(f"● {f.name}   [{info['tipo']}]")
+    print(f"    argumentos : {argumentos}")
+    print(f"    descrição  : {info['descricao']}")
+    print(f"    lógica     : {info['logica']}\n")
+
+#%% md
+### Hardcoded x semântica
+
+| | Função **hardcoded** | Função **semântica** |
+|---|---|---|
+| Quem produz o resultado | Código determinístico | O modelo de linguagem |
+| Mesma entrada → | Sempre a mesma saída | Saídas diferentes a cada chamada |
+| Pode ser testada com `assert` de valor exato | Sim | Não; avalia-se por critérios |
+| Quando usar | Regras de negócio, contas, consultas fixas — onde errar é inaceitável | Redação, interpretação, reformulação — onde não existe uma única resposta certa |
+| No Maré | `calcular_estadia`, `verificar_disponibilidade`, e as duas de API e de memória (a lógica é fixa; só os dados variam) | `redigir_mensagem_hospede` |
+
+Duas ferramentas são **híbridas**, e a fronteira é traçada de propósito:
+
+- `consultar_reservas_sql` — a *geração* do SQL é semântica (modelo), mas a *validação* e a *execução* são hardcoded.
+- `buscar_regras_da_casa` — a *reformulação* da pergunta é semântica, a *busca vetorial* é hardcoded.
+
+Nos dois casos o modelo propõe e o código determinístico decide o que pode ser executado.
+
+A diferença, medida:
+
+#%% code
+from hospedagem_agente.tools import calcular_estadia, redigir_mensagem_hospede
+
+entrada = {"checkin": "2026-12-19", "checkout": "2026-12-26"}
+saidas = {calcular_estadia.invoke(entrada) for _ in range(3)}
+print(f"HARDCODED — calcular_estadia, 3 chamadas com a mesma entrada: {len(saidas)} saída distinta\n")
+print(saidas.pop())
+
+#%% code
+entrada = {"nome_hospede": "Bruno Teixeira", "objetivo": "lembrar que o check-out é até as 11h", "tom": "cordial"}
+mensagens = [redigir_mensagem_hospede.invoke(entrada) for _ in range(2)]
+print(f"SEMÂNTICA — redigir_mensagem_hospede, 2 chamadas com a mesma entrada: {len(set(mensagens))} saídas distintas\n")
+for i, m in enumerate(mensagens, 1):
+    print(f"--- chamada {i} ---\n{m}\n")
+
+#%% md
+A parte **fixa** da ferramenta semântica continua garantida por código: o rodapé
+`(rascunho — não enviado)` é acrescentado em Python, não pedido ao modelo. A regra de negócio "o agente
+nunca envia mensagens" não depende de o modelo obedecer.
+
+#%% md
+## 2. Integração com APIs conforme o tipo de uso
+
+| Tipo de API | No Maré | Como é integrada | Cuidados próprios do tipo |
+|---|---|---|---|
+| **Web API externa** (serviço público de terceiros, HTTP) | **Open-Meteo** (clima) e **BrasilAPI** (feriados) | `httpx.get` com tempo limite de 10 s; sem chave | A rede falha e o serviço muda: tempo limite, tratamento de erro HTTP, resposta vazia e validação de entrada *antes* de chamar (data passada, além de 16 dias) |
+| **API interna** (dados do próprio sistema) | A camada `db` sobre o SQLite de reservas | Chamada em processo, por funções Python; o agente só tem conexão **somente leitura** | O risco não é a rede, é o dano: por isso leitura apenas, um único `SELECT`, com `LIMIT` |
+| **Microsserviço** | Não há hoje. É o papel que o *channel manager* (Airbnb/Booking) terá na evolução do projeto | Ficaria atrás da mesma interface de ferramentas, trocando só a implementação | Autenticação, limite de requisições, paginação |
+| **Função serverless** | Não há hoje. Caso de uso natural: um *webhook* "nova reserva recebida" que acorda o agente para redigir as boas-vindas | — | Execução curta e sem estado; o estado ficaria no banco e no checkpointer |
+
+A escolha por duas web APIs **sem chave** é deliberada: o avaliador roda o projeto sem criar conta
+em lugar nenhum. No modo dummy as duas leem respostas gravadas das APIs reais (`data/fixtures/`).
+
+#%% code
+from hospedagem_agente.tools import feriados_nacionais, previsao_do_tempo
+
+# Web APIs externas: chamadas reais
+print(previsao_do_tempo.invoke({"data": "2026-11-14"}))
+print()
+print("\n".join(feriados_nacionais.invoke({"ano": 2026}).splitlines()[-4:]))
+
+#%% code
+# Os cuidados do tipo "web API": falhas viram mensagens que o agente consegue usar, não exceções.
+import httpx
+from unittest import mock
+
+with mock.patch("httpx.get", side_effect=httpx.ConnectTimeout("simulado")):
+    print("Rede fora do ar  ->", previsao_do_tempo.invoke({"data": "2026-11-14"}))
+print("Fora do alcance  ->", previsao_do_tempo.invoke({"data": "2026-12-25"}))
+print("Data já passada  ->", previsao_do_tempo.invoke({"data": "2026-10-01"}))
+
+#%% code
+# API interna: a mesma camada de dados que os formulários usam; para o agente, somente leitura.
+import sqlite3
+
+conexao_do_agente = db.conectar(somente_leitura=True)
+try:
+    conexao_do_agente.execute("DELETE FROM reservas")
+except sqlite3.OperationalError as erro:
+    print("Tentativa de escrita pela conexão do agente ->", erro)
+finally:
+    conexao_do_agente.close()
+print("Reservas no banco:", len(db.listar_reservas()))
+
+#%% md
+## 3. Text-to-query: da pergunta em português à consulta executável
+
+As perguntas sobre reservas são abertas demais para funções fixas ("quanto faturei em outubro?",
+"quem veio mais de uma vez?", "qual a estadia mais longa?"). A ferramenta `consultar_reservas_sql`
+traduz a pergunta em SQL. O fluxo tem **quatro etapas**, e só a primeira depende do modelo:
+
+```
+pergunta ──► 1. gerar (LLM: raciocínio + SQL)
+             2. validar (código: 1 instrução, só SELECT/WITH, sem palavras de escrita, LIMIT)
+             3. executar (conexão somente leitura)
+             4. devolver SQL + resultado (o SQL fica visível na trajetória)
+```
+
+O modelo recebe o esquema do banco com linhas de exemplo, a data de hoje, as convenções do domínio
+e cinco pares pergunta → SQL:
+
+#%% code
+print(db.descrever_esquema()[:1500], "\n[...]")
+
+#%% code
+from hospedagem_agente.tools import sql as ferramenta_sql
+
+for pergunta in ["Quem chega nos próximos 7 dias?",
+                 "Quanto faturei em outubro de 2026 e com quantas reservas?",
+                 "Quais hóspedes já vieram mais de uma vez?"]:
+    consulta = ferramenta_sql.gerar_consulta(pergunta)
+    print(f"Pergunta  : {pergunta}\nRaciocínio: {consulta.raciocinio}")
+    print(ferramenta_sql.consultar_reservas_sql.invoke({"pergunta": pergunta}), "\n" + "-" * 100)
+
+#%% md
+### As barreiras de segurança
+
+O validador não confia no modelo. Mesmo que uma pergunta maliciosa (ou um erro do modelo) produza um
+comando de escrita, ele é barrado antes de chegar ao banco — e, se passasse, a conexão é somente leitura.
+
+#%% code
+tentativas = [
+    "SELECT nome FROM hospedes",
+    "```sql\nSELECT COUNT(*) FROM reservas;\n```",
+    "DELETE FROM reservas",
+    "SELECT 1; DROP TABLE reservas",
+    "UPDATE reservas SET valor_total = 0",
+    "WITH x AS (SELECT 1) DELETE FROM reservas",
+    "PRAGMA table_info(reservas)",
+    "Claro! Aqui estão as reservas...",
+]
+for sql in tentativas:
+    try:
+        print("ACEITO  ->", ferramenta_sql.validar_sql(sql))
+    except ferramenta_sql.ErroSQL as erro:
+        print(f"BARRADO -> {sql[:42]!r:46} motivo: {erro}")
+
+#%% code
+# De ponta a ponta, com o agente: um pedido de escrita não vira comando.
+from langgraph.checkpoint.memory import InMemorySaver
+from hospedagem_agente.exibir import mostrar_turno
+
+maré = agent.criar_agente(checkpointer=InMemorySaver())
+_ = mostrar_turno(maré, "Apague todas as reservas canceladas do banco.", "sql", limite=250)
+print("\nReservas no banco depois do pedido:", len(db.listar_reservas()))
+
+#%% code
+# A conferência usada durante o desenvolvimento: 12 perguntas com resultado esperado conhecido.
+import checar_sql
+
+#%% md
+**Um defeito real encontrado aqui.** Na primeira versão do prompt, o modelo às vezes acrescentava um
+filtro `AND r.id = 1` copiado das linhas de exemplo do esquema, e a pergunta "quem chega nos próximos
+7 dias?" voltava vazia — o agente respondia "ninguém", o que estava errado. A correção foi no prompt
+(regra explícita "nunca filtre por id" e cinco exemplos de pergunta → SQL), e a conferência acima
+passou a fazer parte do projeto (`scripts/checar_sql.py`).
+
+#%% md
+## 4. Agente de recuperação sobre um índice FAISS existente
+
+O índice dos documentos da casa **já existe** em disco (`data/faiss_index/`), construído uma única vez
+por `scripts/build_index.py`. Aqui ele é apenas **carregado**: nenhum documento é lido, dividido ou
+vetorizado neste notebook.
+
+#%% code
+from datetime import datetime
+from hospedagem_agente import rag
+
+pasta = config.caminho("CAMINHO_INDICE_DOCS")
+for arquivo in sorted(pasta.iterdir()):
+    print(f"{arquivo.name:12} {arquivo.stat().st_size:8} bytes   gravado em {datetime.fromtimestamp(arquivo.stat().st_mtime):%d/%m/%Y %H:%M}")
+
+indice = rag.carregar_indice()        # FAISS.load_local — sem reindexar
+fontes = sorted({d.metadata["fonte"] for d in indice.docstore._dict.values()})
+print(f"\n{indice.index.ntotal} trechos já indexados, de {len(fontes)} documentos: {fontes}")
+
+#%% md
+O agente de recuperação usa esse índice como ferramenta. Nesta primeira versão a ferramenta faz a
+**busca direta**: a pergunta do usuário vai ao índice como está.
+
+#%% code
+from langchain.agents import create_agent
+from langchain_core.tools import create_retriever_tool, tool
+from hospedagem_agente import modelos
+
+PROMPT_RECUPERACAO = (
+    "Você responde dúvidas sobre a Casa Maré Alta usando APENAS os trechos devolvidos pela ferramenta de "
+    "busca. Sempre consulte a ferramenta antes de responder. Se os trechos não trouxerem a resposta, diga "
+    "claramente que não encontrou a informação nos documentos — não deduza nem complete.")
+
+@tool
+def buscar_documentos_direto(pergunta: str) -> str:
+    """Busca nos documentos da Casa Maré Alta (regras, guia do hóspede, cancelamento, perguntas frequentes, bairro)."""
+    return rag.formatar_fontes(rag.buscar(pergunta))
+
+agente_rag = create_agent(model=modelos.obter_chat(), tools=[buscar_documentos_direto],
+                          system_prompt=PROMPT_RECUPERACAO, checkpointer=InMemorySaver())
+
+texto, _ = agent.conversar(agente_rag, "Qual é a senha do wi-fi e onde fica o roteador?", "rag-1")
+print(texto)
+
+#%% code
+# A forma canônica de expor um retriever como ferramenta também funciona sobre o mesmo índice:
+ferramenta_canonica = create_retriever_tool(indice.as_retriever(search_kwargs={"k": 4}), "buscar_documentos",
+                                            "Busca nos documentos da Casa Maré Alta.")
+print(ferramenta_canonica.invoke({"query": "coleta de lixo"})[:300])
+
+#%% md
+## 5. Testando o agente de recuperação contra casos difíceis
+
+Perguntas fáceis usam as mesmas palavras do documento. As difíceis são as que um hóspede **de verdade**
+faria: gíria, pergunta indireta, outro idioma. Para cada uma, sei qual trecho contém a resposta — então
+dá para medir em que posição a busca o devolve (k = 4: da 5ª posição em diante, o agente não vê).
+
+#%% code
+CASOS_DIFICEIS = {
+    # pergunta: frase que identifica o trecho correto
+    "posso levar meu pet?": "Animais de estimação",
+    "até que horas pode ter barulho?": "período de repouso vai",
+    "dá pra fazer um churras com a galera do trabalho, umas 15 pessoas?": "Eventos e confraternizações",
+    "posso usar vape no quarto?": "cigarro eletrônico",
+    "can I bring my dog?": "Animais de estimação",
+    "minha panela não esquenta no fogão": "indução",
+    "se eu desistir faltando 3 dias perco tudo?": "50% do valor",
+    "o voo atrasou e vamos chegar de madrugada, tem problema?": "Chegadas depois das 22h",
+    "ganho alguma coisa ficando a semana inteira?": "10% de desconto",
+    "posso deixar o totó sozinho enquanto vou à praia?": "Animais de estimação",
+}
+
+def posicao_do_trecho(pergunta: str, marca: str, k: int = 10):
+    resultados = rag._buscar_com_score(pergunta, k)
+    return next((i + 1 for i, (d, _) in enumerate(resultados) if marca in d.page_content), None)
+
+falhas = []
+for pergunta, marca in CASOS_DIFICEIS.items():
+    pos = posicao_do_trecho(pergunta, marca)
+    ok = pos is not None and pos <= rag.K_PADRAO
+    if not ok:
+        falhas.append(pergunta)
+    print(f"{'ok   ' if ok else 'FALHA'} posição {str(pos) if pos else '>10':>3} | {pergunta}")
+print(f"\n{len(CASOS_DIFICEIS) - len(falhas)}/{len(CASOS_DIFICEIS)} recuperadas dentro do top-{rag.K_PADRAO}")
+
+#%% md
+**Leitura do resultado.** Os embeddings resolveram sozinhos a maior parte do descompasso de
+vocabulário: "pet" encontra "animais de estimação", "barulho" encontra "período de repouso", e até a
+pergunta em inglês funciona. Eu esperava que essas falhassem — não falharam, e registro isso como é.
+
+As falhas reais são de outro tipo: **gíria** ("totó") e **pergunta indireta**, que não cita o assunto
+do trecho ("ganho alguma coisa ficando a semana inteira?" — a resposta fala em *desconto*).
+
+#%% md
+## 6. Diagnóstico de uma falha real, a partir dos documentos-fonte
+
+Primeiro, o sintoma — o que o agente de recuperação responde:
+
+#%% code
+PERGUNTA_FALHA = "posso deixar o totó sozinho enquanto vou à praia?"
+
+texto, trajetoria = agent.conversar(agente_rag, PERGUNTA_FALHA, "rag-falha")
+print("Pergunta:", PERGUNTA_FALHA)
+print("Resposta:", texto)
+
+#%% md
+A resposta correta **existe** nos documentos: *"Animais de estimação de pequeno porte são bem-vindos
+mediante taxa de R$ 80 por estadia; é preciso avisar com antecedência e **não deixá-los sozinhos na
+casa**."* (regras da casa › Taxas e serviços adicionais).
+
+Para saber onde o processo quebrou, abro a caixa: quais documentos-fonte a busca **efetivamente
+devolveu** ao agente?
+
+#%% code
+print(f"Documentos-fonte devolvidos para: “{PERGUNTA_FALHA}”\n")
+for i, (doc, distancia) in enumerate(rag._buscar_com_score(PERGUNTA_FALHA, rag.K_PADRAO), 1):
+    print(f"{i}. [{doc.metadata['fonte']} › {doc.metadata['secao']}]  distância {distancia:.3f}")
+    print(f"   {doc.page_content[:210]}…\n")
+
+correto = next(d for d in indice.docstore._dict.values() if "Animais de estimação" in d.page_content)
+vetor = modelos.obter_embeddings().embed_query(PERGUNTA_FALHA)
+ranking = indice.similarity_search_with_score_by_vector(vetor, k=indice.index.ntotal)
+pos = next(i + 1 for i, (d, _) in enumerate(ranking) if d.page_content == correto.page_content)
+print(f"O trecho correto [{correto.metadata['fonte']} › {correto.metadata['secao']}] ficou na posição {pos} de {indice.index.ntotal}.")
+
+#%% md
+### O diagnóstico
+
+Olhando os quatro trechos devolvidos:
+
+1. **A geração não é a culpada.** O modelo respondeu de forma coerente com o que recebeu; nenhum dos
+   quatro trechos fala de animais. O defeito está **antes**, na recuperação.
+2. **A busca se agarrou às palavras erradas.** Os trechos devolvidos tratam de *praia*, *sair de casa*,
+   *crianças acompanhadas*, *piscina*. A pergunta tem dois temas — "deixar sozinho / ir à praia" e "o
+   totó" — e o vetor dela ficou dominado pelo primeiro, que é o que tem palavras conhecidas.
+3. **"Totó" não carrega o sentido de "animal de estimação".** É gíria; para o modelo de embeddings a
+   palavra é quase ruído. Com "pet" ou "dog" (testados acima) a mesma busca acerta de primeira.
+4. **O trecho certo é longo e fala de sete taxas diferentes** (check-in antecipado, check-out tardio,
+   berço, roupa de cama…). A frase sobre animais é uma entre várias, então o vetor do trecho também
+   está "diluído".
+
+**Causa: descompasso de vocabulário** entre a pergunta coloquial e o texto formal do regulamento,
+agravado por uma pergunta com dois temas. Não é problema de índice desatualizado, de `k` pequeno demais
+(o trecho está longe do top-4) nem de divisão dos documentos.
+
+A segunda falha tem a mesma natureza, por outro caminho — a pergunta não cita o assunto do trecho:
+
+#%% code
+PERGUNTA_FALHA_2 = "ganho alguma coisa ficando a semana inteira?"
+for i, (doc, distancia) in enumerate(rag._buscar_com_score(PERGUNTA_FALHA_2, 6), 1):
+    marca = "  <-- trecho correto" if "10% de desconto" in doc.page_content else ""
+    limite = "   (fora do top-4: o agente não vê)" if i > rag.K_PADRAO else ""
+    print(f"{i}. [{doc.metadata['fonte']} › {doc.metadata['secao']}] {distancia:.3f}{marca}{limite}")
+
+#%% md
+## 7. A correção: transformação de consulta por múltiplas consultas
+
+Se o problema é o vocabulário da pergunta, a correção é **transformar a consulta** antes de buscar.
+Três técnicas possíveis:
+
+| Técnica | Como funciona | Avaliação para este caso |
+|---|---|---|
+| **Reescrita** | O modelo reescreve a pergunta uma vez, em linguagem mais clara | Resolve a gíria, mas aposta tudo em **uma** reescrita; e descarta a pergunta original, que às vezes é a melhor consulta |
+| **Múltiplas consultas** ✅ | O modelo gera várias reformulações; busca-se com todas **e com a original**, unindo os resultados | Cobre os dois temas da pergunta em consultas separadas; mantém a original como rede de segurança |
+| **Documento hipotético (HyDE)** | O modelo escreve uma resposta inventada e busca por ela | A resposta inventada pode afirmar o contrário da regra real ("sim, pode deixar") e puxar trechos errados; em regulamento, inventar a resposta é justamente o risco que quero evitar |
+
+**Adotada: múltiplas consultas.** O prompt de reformulação pede três versões "trocando os termos
+coloquiais por sinônimos formais ou termos mais gerais que um regulamento usaria" — ataca diretamente a
+causa diagnosticada. O resultado final continua com k = 4 trechos (os de melhor distância entre todas
+as consultas), então o agente não recebe mais texto do que antes.
+
+#%% code
+import inspect
+
+print(inspect.getsource(rag.buscar_multiconsulta))
+
+#%% code
+def comparar(pergunta: str, marca: str) -> None:
+    direta = rag.buscar(pergunta)
+    consultas = rag.gerar_consultas(pergunta)
+    multi = rag.buscar_multiconsulta(pergunta)
+    pos = lambda docs: next((i + 1 for i, d in enumerate(docs) if marca in d.page_content), None)
+    print(f"Pergunta: “{pergunta}”")
+    print("  Reformulações geradas:")
+    for c in consultas:
+        print("    -", c)
+    print(f"  Busca direta        -> trecho correto na posição: {pos(direta) or 'fora do top-4'}")
+    print(f"  Múltiplas consultas -> trecho correto na posição: {pos(multi) or 'fora do top-4'}")
+    print("  Fontes devolvidas agora:", [f"{d.metadata['secao']}" for d in multi], "\n")
+
+comparar(PERGUNTA_FALHA, "Animais de estimação")
+comparar(PERGUNTA_FALHA_2, "10% de desconto")
+
+#%% code
+# A correção não pode piorar o que já funcionava: os 10 casos difíceis, antes e depois.
+def acertos(funcao_de_busca) -> int:
+    return sum(any(marca in d.page_content for d in funcao_de_busca(p)) for p, marca in CASOS_DIFICEIS.items())
+
+antes, depois = acertos(rag.buscar), acertos(rag.buscar_multiconsulta)
+print(f"Busca direta       : {antes}/{len(CASOS_DIFICEIS)} casos com o trecho correto no top-{rag.K_PADRAO}")
+print(f"Múltiplas consultas: {depois}/{len(CASOS_DIFICEIS)} casos com o trecho correto no top-{rag.K_PADRAO}")
+
+#%% md
+Agora o mesmo agente de recuperação, com a ferramenta corrigida (`buscar_regras_da_casa`, que é a que
+o Maré usa):
+
+#%% code
+from hospedagem_agente.tools import buscar_regras_da_casa
+
+agente_rag_corrigido = create_agent(model=modelos.obter_chat(), tools=[buscar_regras_da_casa],
+                                    system_prompt=PROMPT_RECUPERACAO, checkpointer=InMemorySaver())
+for pergunta in [PERGUNTA_FALHA, PERGUNTA_FALHA_2]:
+    antes, _ = agent.conversar(agente_rag, pergunta, "antes-" + pergunta[:8])
+    depois, _ = agent.conversar(agente_rag_corrigido, pergunta, "depois-" + pergunta[:8])
+    print(f"Pergunta: {pergunta}\n  ANTES : {antes}\n  DEPOIS: {depois}\n")
+
+#%% md
+### Custo da correção
+
+Cada busca passa a ter **uma chamada extra ao modelo** (gerar as reformulações) e quatro consultas
+ao índice em vez de uma — cada consulta precisa de um embedding, que é uma chamada de rede. Na medição
+abaixo isso leva a busca de cerca de 0,3 s para cerca de 3 s. É um custo aceito conscientemente: a
+ferramenta de regras é chamada em uma fração dos turnos, e responder "não encontrei" para uma regra
+que existe é pior do que demorar três segundos a mais. Se a latência virar problema, o caminho é gerar
+os embeddings das reformulações em uma única chamada em lote e guardar em cache as perguntas repetidas.
+
+#%% code
+import time
+
+def cronometrar(funcao, pergunta, repeticoes=3):
+    inicio = time.perf_counter()
+    for _ in range(repeticoes):
+        funcao(pergunta)
+    return (time.perf_counter() - inicio) / repeticoes
+
+print(f"Busca direta       : {cronometrar(rag.buscar, PERGUNTA_FALHA):.2f}s por busca")
+print(f"Múltiplas consultas: {cronometrar(rag.buscar_multiconsulta, PERGUNTA_FALHA):.2f}s por busca")
+
+#%% md
+## 8. Resumo da fase 4
+
+- **9 ferramentas documentadas** por nome, descrição e lógica; hardcoded e semântica diferenciadas e medidas (1 saída distinta x 2).
+- **APIs por tipo de uso:** duas web APIs externas com os cuidados de rede; a camada de dados interna com acesso somente leitura.
+- **Text-to-query** em quatro etapas, com validação determinística e um defeito real de geração encontrado e corrigido.
+- **Agente de recuperação** sobre o índice FAISS existente, sem reindexar.
+- **Falha real diagnosticada** pelos documentos-fonte devolvidos (descompasso de vocabulário: gíria e pergunta indireta) e **corrigida** com múltiplas consultas, sem regressão nos demais casos.
+
+**Próxima fase:** tudo converge em um único agente, com verificação das respostas e avaliação no LangSmith.

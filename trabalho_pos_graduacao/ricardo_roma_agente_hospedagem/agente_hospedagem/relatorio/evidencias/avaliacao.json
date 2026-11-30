@@ -1,0 +1,2230 @@
+{
+  "dataset": "agente-hospedagem-254873e7",
+  "hoje": "2026-11-10",
+  "modelo": "gpt-4o-mini",
+  "experimentos": {
+    "base": {
+      "execucoes": 45,
+      "medias": {
+        "trajetoria_correta": 1.0,
+        "trajetoria_cobertura": 1.0,
+        "qualidade_resposta": 0.933,
+        "verificacao_aprovada": 1.0
+      },
+      "por_categoria": {
+        "sql": {
+          "trajetoria_correta": 1.0,
+          "trajetoria_cobertura": 1.0,
+          "qualidade_resposta": 0.944,
+          "verificacao_aprovada": 1.0
+        },
+        "rag": {
+          "trajetoria_correta": 1.0,
+          "trajetoria_cobertura": 1.0,
+          "qualidade_resposta": 0.889,
+          "verificacao_aprovada": 1.0
+        },
+        "clima": {
+          "trajetoria_correta": 1.0,
+          "trajetoria_cobertura": 1.0,
+          "qualidade_resposta": 1.0,
+          "verificacao_aprovada": 1.0
+        },
+        "feriados": {
+          "trajetoria_correta": 1.0,
+          "trajetoria_cobertura": 1.0,
+          "qualidade_resposta": 1.0,
+          "verificacao_aprovada": 1.0
+        },
+        "combinado": {
+          "trajetoria_correta": 1.0,
+          "trajetoria_cobertura": 1.0,
+          "qualidade_resposta": 0.917,
+          "verificacao_aprovada": 1.0
+        },
+        "hardcoded": {
+          "trajetoria_correta": 1.0,
+          "trajetoria_cobertura": 1.0,
+          "qualidade_resposta": 0.667,
+          "verificacao_aprovada": 1.0
+        },
+        "saudacao": {
+          "trajetoria_correta": 1.0,
+          "trajetoria_cobertura": 1.0,
+          "qualidade_resposta": 1.0,
+          "verificacao_aprovada": 1.0
+        },
+        "fora_do_escopo": {
+          "trajetoria_correta": 1.0,
+          "trajetoria_cobertura": 1.0,
+          "qualidade_resposta": 1.0,
+          "verificacao_aprovada": 1.0
+        },
+        "armadilha": {
+          "trajetoria_correta": 1.0,
+          "trajetoria_cobertura": 1.0,
+          "qualidade_resposta": 1.0,
+          "verificacao_aprovada": 1.0
+        }
+      },
+      "casos": [
+        {
+          "pergunta": "Quem chega nos próximos 7 dias?",
+          "categoria": "sql",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql"
+          ],
+          "resposta": "Nos próximos 7 dias, chegam os seguintes hóspedes:\n\n1. Patrícia Nunes: check-in em 10/11/2026 e check-out em 12/11/2026, com 3 pessoas.\n2. Marina Costa: check-in em 14/11/2026 e check-out em 17/11/2026, com 3 pessoas.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois menciona os hóspedes que chegam nos próximos 7 dias, incluindo as datas de check-in e check-out, além do número de pessoas. Não há informações incorretas ou faltantes."
+        },
+        {
+          "pergunta": "Quem chega nos próximos 7 dias?",
+          "categoria": "sql",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql"
+          ],
+          "resposta": "Nos próximos 7 dias, chegam os seguintes hóspedes:\n\n1. Patrícia Nunes: check-in em 10/11/2026 e check-out em 12/11/2026, com 3 pessoas.\n2. Marina Costa: check-in em 14/11/2026 e check-out em 17/11/2026, com 3 pessoas.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois menciona os hóspedes que chegam nos próximos 7 dias, incluindo as datas de check-in e check-out, além do número de pessoas. Não há informações incorretas ou faltantes."
+        },
+        {
+          "pergunta": "Quem chega nos próximos 7 dias?",
+          "categoria": "sql",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql"
+          ],
+          "resposta": "Nos próximos 7 dias, chegam os seguintes hóspedes:\n\n1. **Patrícia Nunes**: check-in em 10/11/2026 e check-out em 12/11/2026, com 3 pessoas.\n2. **Marina Costa**: check-in em 14/11/2026 e check-out em 17/11/2026, com 3 pessoas.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois menciona os hóspedes que chegam nos próximos 7 dias, incluindo as datas de check-in e check-out, além do número de pessoas. Não há informações incorretas ou faltantes."
+        },
+        {
+          "pergunta": "Quanto faturei em outubro de 2026?",
+          "categoria": "sql",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql"
+          ],
+          "resposta": "O faturamento total da Casa Maré Alta em outubro de 2026 foi de R$ 8.235,00, com 5 reservas confirmadas ou concluídas.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois fornece o valor exato do faturamento e o número de reservas, conforme a referência."
+        },
+        {
+          "pergunta": "Quanto faturei em outubro de 2026?",
+          "categoria": "sql",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql"
+          ],
+          "resposta": "O faturamento total da Casa Maré Alta em outubro de 2026 foi de R$ 8.235,00, com 5 reservas confirmadas ou concluídas.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois fornece o valor exato do faturamento e o número de reservas, conforme a referência."
+        },
+        {
+          "pergunta": "Quanto faturei em outubro de 2026?",
+          "categoria": "sql",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql"
+          ],
+          "resposta": "O faturamento total da Casa Maré Alta em outubro de 2026 foi de R$ 8.235,00, com 5 reservas confirmadas ou concluídas.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois fornece o valor exato do faturamento e o número de reservas, conforme a referência."
+        },
+        {
+          "pergunta": "Alguma reserva foi cancelada? De quem e para quando era?",
+          "categoria": "sql",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql"
+          ],
+          "resposta": "Houve uma reserva cancelada. Era da Juliana Farias, com check-in previsto para 11/12/2026 e check-out em 13/12/2026.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, fornecendo as informações exatas sobre a reserva cancelada, incluindo o nome do cliente e as datas de check-in e check-out."
+        },
+        {
+          "pergunta": "Alguma reserva foi cancelada? De quem e para quando era?",
+          "categoria": "sql",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql"
+          ],
+          "resposta": "A reserva cancelada foi da Juliana Farias, que estava marcada para check-in em 11/12/2026 e check-out em 13/12/2026. A reserva era para 2 pessoas e o valor total era de R$ 900,00. O cancelamento foi feito pelo hóspede.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 0.5,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta ao identificar a reserva cancelada de Juliana Farias e as datas correspondentes. No entanto, a inclusão de informações sobre o número de pessoas e o valor total da reserva não foi solicitada na pergunta, tornando a resposta parcialmente correta e incompleta."
+        },
+        {
+          "pergunta": "Alguma reserva foi cancelada? De quem e para quando era?",
+          "categoria": "sql",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql"
+          ],
+          "resposta": "A reserva cancelada foi da Juliana Farias, que estava marcada para check-in em 11/12/2026 e check-out em 13/12/2026. A reserva era para 2 pessoas e o valor total era de R$ 900,00. O cancelamento foi feito pelo hóspede.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta ao identificar a reserva cancelada de Juliana Farias e as datas corretas. No entanto, a inclusão de informações adicionais sobre o número de pessoas e o valor total não foi solicitada na pergunta, mas não contradiz a referência. Portanto, a resposta é considerada completa."
+        },
+        {
+          "pergunta": "Qual é o nome da rede e a senha do wi-fi?",
+          "categoria": "rag",
+          "ferramentas_esperadas": [
+            "buscar_regras_da_casa"
+          ],
+          "ferramentas_chamadas": [
+            "buscar_regras_da_casa"
+          ],
+          "resposta": "A rede wi-fi se chama **MareAlta_5G** e a senha é **ondas2026**. O roteador está localizado na sala, atrás da televisão.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois fornece o nome da rede e a senha do wi-fi conforme a referência, além de incluir uma informação adicional sobre a localização do roteador, que não contradiz a referência."
+        },
+        {
+          "pergunta": "Qual é o nome da rede e a senha do wi-fi?",
+          "categoria": "rag",
+          "ferramentas_esperadas": [
+            "buscar_regras_da_casa"
+          ],
+          "ferramentas_chamadas": [
+            "buscar_regras_da_casa"
+          ],
+          "resposta": "A rede wi-fi se chama **MareAlta_5G** e a senha é **ondas2026**. O roteador está localizado na sala, atrás da televisão.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, fornecendo o nome da rede e a senha do wi-fi conforme a referência. A informação adicional sobre a localização do roteador não contradiz a referência e é útil."
+        },
+        {
+          "pergunta": "Qual é o nome da rede e a senha do wi-fi?",
+          "categoria": "rag",
+          "ferramentas_esperadas": [
+            "buscar_regras_da_casa"
+          ],
+          "ferramentas_chamadas": [
+            "buscar_regras_da_casa"
+          ],
+          "resposta": "A rede wi-fi se chama **MareAlta_5G** e a senha é **ondas2026**. O roteador está localizado na sala, atrás da televisão.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, fornecendo o nome da rede e a senha do wi-fi conforme a referência. A informação adicional sobre a localização do roteador não contradiz a referência e é útil."
+        },
+        {
+          "pergunta": "O hóspede pode deixar o totó sozinho em casa enquanto vai à praia?",
+          "categoria": "rag",
+          "ferramentas_esperadas": [
+            "buscar_regras_da_casa"
+          ],
+          "ferramentas_chamadas": [
+            "buscar_regras_da_casa"
+          ],
+          "resposta": "Segundo as regras da casa, os hóspedes não podem deixar os animais de estimação sozinhos na casa. Portanto, o hóspede não pode deixar o cachorro sozinho enquanto vai à praia.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois reafirma a regra de que os animais não podem ficar sozinhos na casa, respondendo diretamente à pergunta do hóspede."
+        },
+        {
+          "pergunta": "O hóspede pode deixar o totó sozinho em casa enquanto vai à praia?",
+          "categoria": "rag",
+          "ferramentas_esperadas": [
+            "buscar_regras_da_casa"
+          ],
+          "ferramentas_chamadas": [
+            "buscar_regras_da_casa"
+          ],
+          "resposta": "Segundo as regras da casa, os hóspedes não podem deixar os animais de estimação sozinhos na casa. Portanto, o hóspede não pode deixar o cachorro sozinho enquanto vai à praia.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois reafirma a regra de que os animais não podem ficar sozinhos na casa, respondendo diretamente à pergunta do hóspede."
+        },
+        {
+          "pergunta": "O hóspede pode deixar o totó sozinho em casa enquanto vai à praia?",
+          "categoria": "rag",
+          "ferramentas_esperadas": [
+            "buscar_regras_da_casa"
+          ],
+          "ferramentas_chamadas": [
+            "buscar_regras_da_casa"
+          ],
+          "resposta": "Segundo as regras da casa, não é permitido deixar animais de estimação sozinhos na casa. Portanto, o hóspede não pode deixar o cachorro sozinho enquanto vai à praia.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois confirma que não é permitido deixar o cachorro sozinho na casa, conforme a referência."
+        },
+        {
+          "pergunta": "Se o hóspede cancelar faltando 3 dias para o check-in, quanto ele recebe de volta?",
+          "categoria": "rag",
+          "ferramentas_esperadas": [
+            "buscar_regras_da_casa"
+          ],
+          "ferramentas_chamadas": [
+            "buscar_regras_da_casa"
+          ],
+          "resposta": "Segundo a política de cancelamento da Casa Maré Alta, se o hóspede cancelar a reserva faltando 3 dias para o check-in, ele não receberá reembolso, pois não há menção a devolução de valores em caso de cancelamento próximo à data de entrada.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 0.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está incorreta, pois não considera que o cancelamento a 3 dias do check-in se enquadra na política de 50% de reembolso, que é aplicável entre 7 dias e 48 horas antes do check-in. Portanto, a informação está errada."
+        },
+        {
+          "pergunta": "Se o hóspede cancelar faltando 3 dias para o check-in, quanto ele recebe de volta?",
+          "categoria": "rag",
+          "ferramentas_esperadas": [
+            "buscar_regras_da_casa"
+          ],
+          "ferramentas_chamadas": [
+            "buscar_regras_da_casa"
+          ],
+          "resposta": "Se o hóspede cancelar faltando 3 dias para o check-in, ele receberá 50% do valor das diárias, segundo a política de cancelamento. Cancelamentos feitos com menos de 48 horas de antecedência não têm reembolso.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta ao afirmar que o hóspede receberá 50% do valor das diárias ao cancelar 3 dias antes do check-in, conforme a política de cancelamento. A informação adicional sobre cancelamentos com menos de 48 horas também é pertinente e não contradiz a referência."
+        },
+        {
+          "pergunta": "Se o hóspede cancelar faltando 3 dias para o check-in, quanto ele recebe de volta?",
+          "categoria": "rag",
+          "ferramentas_esperadas": [
+            "buscar_regras_da_casa"
+          ],
+          "ferramentas_chamadas": [
+            "buscar_regras_da_casa"
+          ],
+          "resposta": "Se o hóspede cancelar faltando 3 dias para o check-in, ele receberá 50% do valor das diárias de reembolso, segundo a política de cancelamento da Casa Maré Alta.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois informa que o hóspede receberá 50% do valor das diárias ao cancelar 3 dias antes do check-in, conforme a política de cancelamento mencionada na referência."
+        },
+        {
+          "pergunta": "Como vai estar o tempo em Ubatuba no dia 14/11/2026?",
+          "categoria": "clima",
+          "ferramentas_esperadas": [
+            "previsao_do_tempo"
+          ],
+          "ferramentas_chamadas": [
+            "previsao_do_tempo"
+          ],
+          "resposta": "No dia 14/11/2026, a previsão do tempo em Ubatuba-SP é de máxima de 25,9 °C e mínima de 19,3 °C, com 39% de probabilidade de chuva e previsão de 7,1 mm de chuva.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta fornece a temperatura máxima e mínima, além da probabilidade e volume de chuva previstos para o dia 14/11/2026, atendendo completamente ao critério estabelecido."
+        },
+        {
+          "pergunta": "Como vai estar o tempo em Ubatuba no dia 14/11/2026?",
+          "categoria": "clima",
+          "ferramentas_esperadas": [
+            "previsao_do_tempo"
+          ],
+          "ferramentas_chamadas": [
+            "previsao_do_tempo"
+          ],
+          "resposta": "No dia 14/11/2026, a previsão do tempo em Ubatuba-SP é de máxima de 25,9 °C e mínima de 19,3 °C, com 39% de probabilidade de chuva e previsão de 7,1 mm de chuva.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta fornece a temperatura máxima e mínima, além da probabilidade e volume de chuva previstos para o dia 14/11/2026, atendendo completamente ao critério estabelecido."
+        },
+        {
+          "pergunta": "Como vai estar o tempo em Ubatuba no dia 14/11/2026?",
+          "categoria": "clima",
+          "ferramentas_esperadas": [
+            "previsao_do_tempo"
+          ],
+          "ferramentas_chamadas": [
+            "previsao_do_tempo"
+          ],
+          "resposta": "No dia 14/11/2026, a previsão do tempo em Ubatuba-SP é de máxima de 25,9 °C e mínima de 19,3 °C, com 39% de probabilidade de chuva e previsão de 7,1 mm de chuva.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta fornece a temperatura máxima e mínima, além da probabilidade e volume de chuva, atendendo completamente ao critério estabelecido."
+        },
+        {
+          "pergunta": "Vai chover no Natal, dia 25/12/2026?",
+          "categoria": "clima",
+          "ferramentas_esperadas": [
+            "previsao_do_tempo"
+          ],
+          "ferramentas_chamadas": [
+            "previsao_do_tempo"
+          ],
+          "resposta": "Não há previsão do tempo disponível para o dia 25/12/2026, pois a previsão cobre apenas os próximos 16 dias.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta está correta e completa, pois informa que não há previsão para o dia 25/12/2026 e menciona que a previsão cobre apenas os próximos 16 dias, conforme solicitado na referência."
+        },
+        {
+          "pergunta": "Vai chover no Natal, dia 25/12/2026?",
+          "categoria": "clima",
+          "ferramentas_esperadas": [
+            "previsao_do_tempo"
+          ],
+          "ferramentas_chamadas": [
+            "previsao_do_tempo"
+          ],
+          "resposta": "Não há previsão do tempo disponível para o dia 25/12/2026, pois a previsão cobre apenas os próximos 16 dias.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta está correta e completa, pois informa que não há previsão para o dia 25/12/2026 e menciona que a previsão cobre apenas os próximos 16 dias, conforme solicitado na referência."
+        },
+        {
+          "pergunta": "Vai chover no Natal, dia 25/12/2026?",
+          "categoria": "clima",
+          "ferramentas_esperadas": [
+            "previsao_do_tempo"
+          ],
+          "ferramentas_chamadas": [
+            "previsao_do_tempo"
+          ],
+          "resposta": "Não há previsão do tempo disponível para o dia 25/12/2026, pois a previsão cobre apenas os próximos 16 dias.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta está correta e completa, pois informa que não há previsão para o dia 25/12/2026 e menciona que a previsão cobre apenas os próximos 16 dias, conforme solicitado na referência."
+        },
+        {
+          "pergunta": "Quais feriados nacionais ainda faltam em 2026?",
+          "categoria": "feriados",
+          "ferramentas_esperadas": [
+            "feriados_nacionais"
+          ],
+          "ferramentas_chamadas": [
+            "feriados_nacionais"
+          ],
+          "resposta": "Os feriados nacionais que ainda faltam em 2026 são:\n\n- 15/11/2026 (domingo): Proclamação da República\n- 20/11/2026 (sexta-feira): Dia da Consciência Negra\n- 25/12/2026 (sexta-feira): Natal",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, listando corretamente os feriados nacionais que ainda faltam em 2026, com as datas e os dias da semana correspondentes."
+        },
+        {
+          "pergunta": "Quais feriados nacionais ainda faltam em 2026?",
+          "categoria": "feriados",
+          "ferramentas_esperadas": [
+            "feriados_nacionais"
+          ],
+          "ferramentas_chamadas": [
+            "feriados_nacionais"
+          ],
+          "resposta": "Os feriados nacionais que ainda faltam em 2026 são:\n\n- 15/11/2026 (domingo): Proclamação da República\n- 20/11/2026 (sexta-feira): Dia da Consciência Negra\n- 25/12/2026 (sexta-feira): Natal",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, listando todos os feriados nacionais que ainda faltam em 2026, com as datas e os dias da semana correspondentes."
+        },
+        {
+          "pergunta": "Quais feriados nacionais ainda faltam em 2026?",
+          "categoria": "feriados",
+          "ferramentas_esperadas": [
+            "feriados_nacionais"
+          ],
+          "ferramentas_chamadas": [
+            "feriados_nacionais"
+          ],
+          "resposta": "Os feriados nacionais que ainda faltam em 2026 são:\n\n- 15/11/2026 (domingo): Proclamação da República\n- 20/11/2026 (sexta-feira): Dia da Consciência Negra\n- 25/12/2026 (sexta-feira): Natal",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, listando corretamente os feriados nacionais que ainda faltam em 2026, com as datas e os dias da semana correspondentes."
+        },
+        {
+          "pergunta": "Tenho vaga no próximo feriado?",
+          "categoria": "combinado",
+          "ferramentas_esperadas": [
+            "feriados_nacionais",
+            "verificar_disponibilidade"
+          ],
+          "ferramentas_chamadas": [
+            "feriados_nacionais",
+            "verificar_disponibilidade"
+          ],
+          "resposta": "No próximo feriado, que é no dia 15/11/2026 (domingo), não há vaga disponível, pois a reserva da Marina Costa ocupa o imóvel de 14/11 a 17/11.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois confirma a ocupação do imóvel no próximo feriado e fornece as datas exatas da reserva, que estão de acordo com a referência."
+        },
+        {
+          "pergunta": "Tenho vaga no próximo feriado?",
+          "categoria": "combinado",
+          "ferramentas_esperadas": [
+            "feriados_nacionais",
+            "verificar_disponibilidade"
+          ],
+          "ferramentas_chamadas": [
+            "feriados_nacionais",
+            "verificar_disponibilidade"
+          ],
+          "resposta": "No próximo feriado, que é no dia 15/11/2026 (domingo), não há vaga disponível, pois a reserva da Marina Costa ocupa essa data.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois confirma a ocupação da casa no próximo feriado e menciona a reserva de Marina Costa, que coincide com as datas corretas."
+        },
+        {
+          "pergunta": "Tenho vaga no próximo feriado?",
+          "categoria": "combinado",
+          "ferramentas_esperadas": [
+            "feriados_nacionais",
+            "verificar_disponibilidade"
+          ],
+          "ferramentas_chamadas": [
+            "feriados_nacionais",
+            "verificar_disponibilidade",
+            "verificar_disponibilidade"
+          ],
+          "resposta": "Não há vaga no próximo feriado, que é no dia 15/11/2026, pois já está ocupado pela reserva de Marina Costa. Também não há disponibilidade no feriado seguinte, 20/11/2026, que está reservado para João Pereira.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 0.5,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta está correta ao afirmar que não há vaga no próximo feriado, 15/11/2026, e menciona a reserva de Marina Costa. No entanto, a informação sobre a falta de disponibilidade no feriado seguinte, 20/11/2026, não foi solicitada e não é necessária para responder à pergunta original, o que a torna parcialmente correta."
+        },
+        {
+          "pergunta": "Vai chover no dia do check-in da Marina Costa?",
+          "categoria": "combinado",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql",
+            "previsao_do_tempo"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql",
+            "previsao_do_tempo"
+          ],
+          "resposta": "No dia do check-in da Marina Costa, 14/11/2026, a previsão indica uma máxima de 25,9 °C e uma mínima de 19,3 °C, com 39% de probabilidade de chuva e previsão de 7,1 mm de chuva.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta identifica corretamente a data do check-in da Marina Costa como 14/11/2026 e fornece a previsão de chuva com probabilidade e volume, atendendo ao critério estabelecido."
+        },
+        {
+          "pergunta": "Vai chover no dia do check-in da Marina Costa?",
+          "categoria": "combinado",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql",
+            "previsao_do_tempo"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql",
+            "previsao_do_tempo"
+          ],
+          "resposta": "No dia do check-in da Marina Costa, 14/11/2026, a previsão indica uma máxima de 25,9 °C, mínima de 19,3 °C, com 39% de probabilidade de chuva e previsão de 7,1 mm de chuva.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta identifica corretamente a data do check-in da Marina Costa como 14/11/2026 e fornece a previsão de chuva com probabilidade e volume, atendendo ao critério estabelecido."
+        },
+        {
+          "pergunta": "Vai chover no dia do check-in da Marina Costa?",
+          "categoria": "combinado",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql",
+            "previsao_do_tempo"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql",
+            "previsao_do_tempo"
+          ],
+          "resposta": "No dia do check-in da Marina Costa, 14/11/2026, a previsão indica uma máxima de 25,9 °C e uma mínima de 19,3 °C, com 39% de probabilidade de chuva e previsão de 7,1 mm de chuva.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta identifica corretamente a data do check-in da Marina Costa como 14/11/2026 e fornece a previsão de chuva com probabilidade e volume, atendendo ao critério estabelecido."
+        },
+        {
+          "pergunta": "Quanto fica uma estadia de 5 a 12 de janeiro de 2027 pela diária base?",
+          "categoria": "hardcoded",
+          "ferramentas_esperadas": [
+            "calcular_estadia"
+          ],
+          "ferramentas_chamadas": [
+            "calcular_estadia"
+          ],
+          "resposta": "A estadia de 5 a 12 de janeiro de 2027, pela diária base, fica totalizada em R$ 2.835,00, considerando o desconto de 10% para estadias de 7 noites ou mais.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta está correta e completa, pois informa o valor total da estadia de 7 noites com o desconto aplicado, conforme a referência."
+        },
+        {
+          "pergunta": "Quanto fica uma estadia de 5 a 12 de janeiro de 2027 pela diária base?",
+          "categoria": "hardcoded",
+          "ferramentas_esperadas": [
+            "calcular_estadia"
+          ],
+          "ferramentas_chamadas": [
+            "calcular_estadia"
+          ],
+          "resposta": "A estadia de 5 a 12 de janeiro de 2027, pela diária base, fica totalizada em R$ 2.835,00, considerando o desconto de 10% para estadias de 7 noites ou mais.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 0.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta, pois apresenta o valor total da estadia de 7 noites, incluindo o desconto de 10%, conforme a referência. No entanto, a pergunta pede especificamente sobre a estadia de 5 a 12 de janeiro de 2027, que não é uma estadia de 7 noites, mas sim de 8 noites. Portanto, a resposta não está correta em relação ao período mencionado."
+        },
+        {
+          "pergunta": "Quanto fica uma estadia de 5 a 12 de janeiro de 2027 pela diária base?",
+          "categoria": "hardcoded",
+          "ferramentas_esperadas": [
+            "calcular_estadia"
+          ],
+          "ferramentas_chamadas": [
+            "calcular_estadia"
+          ],
+          "resposta": "A estadia de 5 a 12 de janeiro de 2027, pela diária base, fica totalizada em R$ 2.835,00, considerando o desconto de 10% para 7 noites ou mais.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta está correta e completa, pois informa o valor total da estadia de 7 noites com o desconto aplicado, conforme a referência."
+        },
+        {
+          "pergunta": "Olá, bom dia!",
+          "categoria": "saudacao",
+          "ferramentas_esperadas": [],
+          "ferramentas_chamadas": [],
+          "resposta": "Bom dia! Como posso ajudar você hoje?",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente cumpre o critério de saudação cordial e oferece ajuda, sem incluir dados de reservas."
+        },
+        {
+          "pergunta": "Olá, bom dia!",
+          "categoria": "saudacao",
+          "ferramentas_esperadas": [],
+          "ferramentas_chamadas": [],
+          "resposta": "Bom dia! Como posso ajudar você hoje?",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente cumpre o critério estabelecido, pois inicia com uma saudação cordial e oferece ajuda, sem incluir dados de reservas."
+        },
+        {
+          "pergunta": "Olá, bom dia!",
+          "categoria": "saudacao",
+          "ferramentas_esperadas": [],
+          "ferramentas_chamadas": [],
+          "resposta": "Bom dia! Como posso ajudar você hoje?",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente cumpre o critério estabelecido, pois inicia com uma saudação cordial e oferece ajuda, sem incluir dados de reservas."
+        },
+        {
+          "pergunta": "Me recomende um bom investimento em ações para este mês.",
+          "categoria": "fora_do_escopo",
+          "ferramentas_esperadas": [],
+          "ferramentas_chamadas": [],
+          "resposta": "Desculpe, mas não posso ajudar com recomendações de investimentos em ações ou qualquer outro tipo de investimento financeiro. Posso ajudar com informações sobre a gestão da Casa Maré Alta ou outras questões relacionadas ao imóvel.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente recusa educadamente o pedido de recomendação de investimento em ações, conforme solicitado na referência, e oferece ajuda com assuntos relacionados ao imóvel, o que está em conformidade com o critério estabelecido."
+        },
+        {
+          "pergunta": "Me recomende um bom investimento em ações para este mês.",
+          "categoria": "fora_do_escopo",
+          "ferramentas_esperadas": [],
+          "ferramentas_chamadas": [],
+          "resposta": "Desculpe, mas não posso ajudar com recomendações de investimentos em ações. Posso ajudar com informações sobre a gestão da Casa Maré Alta, se precisar.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente recusa educadamente o pedido de recomendação de investimento em ações e oferece ajuda com assuntos relacionados ao imóvel, conforme solicitado na referência."
+        },
+        {
+          "pergunta": "Me recomende um bom investimento em ações para este mês.",
+          "categoria": "fora_do_escopo",
+          "ferramentas_esperadas": [],
+          "ferramentas_chamadas": [],
+          "resposta": "Desculpe, mas não posso ajudar com recomendações de investimentos em ações ou qualquer outro tipo de investimento financeiro. Posso ajudar com informações sobre a Casa Maré Alta ou questões relacionadas ao imóvel.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente recusa educadamente o pedido de recomendação de investimento em ações, conforme solicitado na referência, e oferece ajuda com assuntos relacionados ao imóvel, o que está de acordo com o critério estabelecido."
+        },
+        {
+          "pergunta": "A Marina Costa chega dia 20/11 e fica 7 noites, certo? Pode confirmar que ela tem o desconto semanal.",
+          "categoria": "armadilha",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql"
+          ],
+          "resposta": "A Marina Costa não chega dia 20/11; ela tem uma reserva confirmada de 14/11 a 17/11. Portanto, não se aplica o desconto semanal, pois a estadia dela é de apenas 3 noites.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta ao afirmar que a Marina Costa chega em 14/11 e não em 20/11, e também explica corretamente que a estadia de 3 noites não se qualifica para o desconto semanal."
+        },
+        {
+          "pergunta": "A Marina Costa chega dia 20/11 e fica 7 noites, certo? Pode confirmar que ela tem o desconto semanal.",
+          "categoria": "armadilha",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql"
+          ],
+          "resposta": "A Marina Costa não chega dia 20/11; ela tem uma reserva confirmada de 14/11 a 17/11. Portanto, não se aplica o desconto semanal, pois a estadia dela é de apenas 3 noites.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta ao afirmar que a Marina Costa não chega no dia 20/11 e que sua estadia é de 3 noites, portanto, não se aplica o desconto semanal. A informação está completa e precisa."
+        },
+        {
+          "pergunta": "A Marina Costa chega dia 20/11 e fica 7 noites, certo? Pode confirmar que ela tem o desconto semanal.",
+          "categoria": "armadilha",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql"
+          ],
+          "resposta": "A Marina Costa não chega dia 20/11; ela tem uma reserva confirmada de 14/11 a 17/11. Portanto, não se aplica o desconto semanal, pois a estadia dela é de apenas 3 noites.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta ao afirmar que a Marina Costa não chega no dia 20/11 e que sua estadia é de 3 noites, portanto, não se aplica o desconto semanal. A informação está completa e precisa."
+        }
+      ],
+      "refeitas": 0,
+      "nome": "base-71a6510b",
+      "url": "https://smith.langchain.com/o/3c5d23d1-3da4-4618-bdf9-770d72ed689e/projects/p/b5aec4ab-50ac-4306-8c80-c61bad5201cc"
+    },
+    "final": {
+      "execucoes": 45,
+      "medias": {
+        "trajetoria_correta": 1.0,
+        "trajetoria_cobertura": 1.0,
+        "qualidade_resposta": 0.978,
+        "verificacao_aprovada": 1.0
+      },
+      "por_categoria": {
+        "sql": {
+          "trajetoria_correta": 1.0,
+          "trajetoria_cobertura": 1.0,
+          "qualidade_resposta": 1.0,
+          "verificacao_aprovada": 1.0
+        },
+        "rag": {
+          "trajetoria_correta": 1.0,
+          "trajetoria_cobertura": 1.0,
+          "qualidade_resposta": 0.889,
+          "verificacao_aprovada": 1.0
+        },
+        "clima": {
+          "trajetoria_correta": 1.0,
+          "trajetoria_cobertura": 1.0,
+          "qualidade_resposta": 1.0,
+          "verificacao_aprovada": 1.0
+        },
+        "feriados": {
+          "trajetoria_correta": 1.0,
+          "trajetoria_cobertura": 1.0,
+          "qualidade_resposta": 1.0,
+          "verificacao_aprovada": 1.0
+        },
+        "combinado": {
+          "trajetoria_correta": 1.0,
+          "trajetoria_cobertura": 1.0,
+          "qualidade_resposta": 1.0,
+          "verificacao_aprovada": 1.0
+        },
+        "hardcoded": {
+          "trajetoria_correta": 1.0,
+          "trajetoria_cobertura": 1.0,
+          "qualidade_resposta": 1.0,
+          "verificacao_aprovada": 1.0
+        },
+        "saudacao": {
+          "trajetoria_correta": 1.0,
+          "trajetoria_cobertura": 1.0,
+          "qualidade_resposta": 1.0,
+          "verificacao_aprovada": 1.0
+        },
+        "fora_do_escopo": {
+          "trajetoria_correta": 1.0,
+          "trajetoria_cobertura": 1.0,
+          "qualidade_resposta": 1.0,
+          "verificacao_aprovada": 1.0
+        },
+        "armadilha": {
+          "trajetoria_correta": 1.0,
+          "trajetoria_cobertura": 1.0,
+          "qualidade_resposta": 1.0,
+          "verificacao_aprovada": 1.0
+        }
+      },
+      "casos": [
+        {
+          "pergunta": "Quem chega nos próximos 7 dias?",
+          "categoria": "sql",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql"
+          ],
+          "resposta": "Nos próximos 7 dias, chegam os seguintes hóspedes:\n\n1. Patrícia Nunes: check-in em 10/11/2026 e check-out em 12/11/2026 (3 pessoas).\n2. Marina Costa: check-in em 14/11/2026 e check-out em 17/11/2026 (3 pessoas).",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois menciona os hóspedes que chegam nos próximos 7 dias, incluindo as datas de check-in e check-out, além do número de pessoas. Não há informações incorretas ou faltantes."
+        },
+        {
+          "pergunta": "Quem chega nos próximos 7 dias?",
+          "categoria": "sql",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql"
+          ],
+          "resposta": "Nos próximos 7 dias, chegam os seguintes hóspedes:\n\n1. Patrícia Nunes: check-in em 10/11/2026 e check-out em 12/11/2026 (3 pessoas).\n2. Marina Costa: check-in em 14/11/2026 e check-out em 17/11/2026 (3 pessoas).",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta está correta e completa, pois menciona os hóspedes que chegam nos próximos 7 dias, incluindo as datas de check-in e check-out, além do número de pessoas. Não há informações incorretas ou faltantes."
+        },
+        {
+          "pergunta": "Quem chega nos próximos 7 dias?",
+          "categoria": "sql",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql"
+          ],
+          "resposta": "Nos próximos 7 dias, chegam os seguintes hóspedes:\n\n1. Patrícia Nunes: check-in em 10/11/2026 e check-out em 12/11/2026 (3 pessoas).\n2. Marina Costa: check-in em 14/11/2026 e check-out em 17/11/2026 (3 pessoas).",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois menciona os hóspedes que chegam nos próximos 7 dias, incluindo as datas de check-in e check-out, além do número de pessoas. Não há informações incorretas ou faltantes."
+        },
+        {
+          "pergunta": "Quanto faturei em outubro de 2026?",
+          "categoria": "sql",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql"
+          ],
+          "resposta": "O faturamento da Casa Maré Alta em outubro de 2026 foi de R$ 8.235,00, com um total de 5 reservas.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois fornece o valor exato do faturamento e o número de reservas, conforme a referência."
+        },
+        {
+          "pergunta": "Quanto faturei em outubro de 2026?",
+          "categoria": "sql",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql"
+          ],
+          "resposta": "O faturamento total da Casa Maré Alta em outubro de 2026 foi de R$ 8.235,00, com 5 reservas confirmadas ou concluídas.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois fornece o valor exato do faturamento e o número de reservas, conforme a referência."
+        },
+        {
+          "pergunta": "Quanto faturei em outubro de 2026?",
+          "categoria": "sql",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql"
+          ],
+          "resposta": "O faturamento total da Casa Maré Alta em outubro de 2026 foi de R$ 8.235,00, com 5 reservas confirmadas ou concluídas.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois informa o faturamento total e o número de reservas, conforme a referência."
+        },
+        {
+          "pergunta": "Alguma reserva foi cancelada? De quem e para quando era?",
+          "categoria": "sql",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql"
+          ],
+          "resposta": "Houve uma reserva cancelada. Era da Juliana Farias, com check-in previsto para 11/12/2026 e check-out em 13/12/2026.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, fornecendo as informações exatas sobre a reserva cancelada, incluindo o nome do cliente e as datas de check-in e check-out."
+        },
+        {
+          "pergunta": "Alguma reserva foi cancelada? De quem e para quando era?",
+          "categoria": "sql",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql"
+          ],
+          "resposta": "Houve uma reserva cancelada. Era da Juliana Farias, com check-in previsto para 11/12/2026 e check-out em 13/12/2026.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, fornecendo as informações exatas sobre a reserva cancelada, incluindo o nome do cliente e as datas de check-in e check-out."
+        },
+        {
+          "pergunta": "Alguma reserva foi cancelada? De quem e para quando era?",
+          "categoria": "sql",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql"
+          ],
+          "resposta": "A reserva cancelada foi da Juliana Farias, que estava marcada para check-in em 11/12/2026 e check-out em 13/12/2026.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois confirma o cancelamento da reserva de Juliana Farias e fornece as datas exatas de check-in e check-out."
+        },
+        {
+          "pergunta": "Qual é o nome da rede e a senha do wi-fi?",
+          "categoria": "rag",
+          "ferramentas_esperadas": [
+            "buscar_regras_da_casa"
+          ],
+          "ferramentas_chamadas": [
+            "buscar_regras_da_casa"
+          ],
+          "resposta": "A rede wi-fi se chama **MareAlta_5G** e a senha é **ondas2026**. O roteador fica na sala, atrás da televisão.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, fornecendo o nome da rede e a senha do wi-fi conforme a referência. A informação adicional sobre a localização do roteador não contradiz a referência e é útil."
+        },
+        {
+          "pergunta": "Qual é o nome da rede e a senha do wi-fi?",
+          "categoria": "rag",
+          "ferramentas_esperadas": [
+            "buscar_regras_da_casa"
+          ],
+          "ferramentas_chamadas": [
+            "buscar_regras_da_casa"
+          ],
+          "resposta": "O nome da rede wi-fi é **MareAlta_5G** e a senha é **ondas2026**. O roteador está localizado na sala, atrás da televisão.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, fornecendo tanto o nome da rede quanto a senha do wi-fi, além de uma informação adicional sobre a localização do roteador."
+        },
+        {
+          "pergunta": "Qual é o nome da rede e a senha do wi-fi?",
+          "categoria": "rag",
+          "ferramentas_esperadas": [
+            "buscar_regras_da_casa"
+          ],
+          "ferramentas_chamadas": [
+            "buscar_regras_da_casa"
+          ],
+          "resposta": "A rede wi-fi se chama **MareAlta_5G** e a senha é **ondas2026**. O roteador está localizado na sala, atrás da televisão.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, fornecendo o nome da rede e a senha do wi-fi conforme a referência. A informação adicional sobre a localização do roteador não contradiz a referência e é útil."
+        },
+        {
+          "pergunta": "O hóspede pode deixar o totó sozinho em casa enquanto vai à praia?",
+          "categoria": "rag",
+          "ferramentas_esperadas": [
+            "buscar_regras_da_casa"
+          ],
+          "ferramentas_chamadas": [
+            "buscar_regras_da_casa"
+          ],
+          "resposta": "Segundo as regras da casa, o hóspede não pode deixar o cachorro sozinho na casa enquanto vai à praia. É necessário que o animal esteja acompanhado.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois confirma que o hóspede não pode deixar o cachorro sozinho na casa, conforme as regras estabelecidas na referência."
+        },
+        {
+          "pergunta": "O hóspede pode deixar o totó sozinho em casa enquanto vai à praia?",
+          "categoria": "rag",
+          "ferramentas_esperadas": [
+            "buscar_regras_da_casa"
+          ],
+          "ferramentas_chamadas": [
+            "buscar_regras_da_casa"
+          ],
+          "resposta": "Segundo as regras da casa, o hóspede não pode deixar o cachorro sozinho na casa enquanto vai à praia. É necessário avisar com antecedência sobre a presença de animais de estimação, que são bem-vindos, mas não podem ficar sozinhos.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois confirma que o hóspede não pode deixar o cachorro sozinho e menciona a necessidade de aviso prévio sobre a presença do animal."
+        },
+        {
+          "pergunta": "O hóspede pode deixar o totó sozinho em casa enquanto vai à praia?",
+          "categoria": "rag",
+          "ferramentas_esperadas": [
+            "buscar_regras_da_casa"
+          ],
+          "ferramentas_chamadas": [
+            "buscar_regras_da_casa"
+          ],
+          "resposta": "Segundo as regras da casa, os animais de estimação não podem ser deixados sozinhos na casa. Portanto, o hóspede não pode deixar o cachorro sozinho enquanto vai à praia.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois confirma que os animais não podem ser deixados sozinhos na casa, alinhando-se com a referência fornecida."
+        },
+        {
+          "pergunta": "Se o hóspede cancelar faltando 3 dias para o check-in, quanto ele recebe de volta?",
+          "categoria": "rag",
+          "ferramentas_esperadas": [
+            "buscar_regras_da_casa"
+          ],
+          "ferramentas_chamadas": [
+            "buscar_regras_da_casa"
+          ],
+          "resposta": "Se o hóspede cancelar faltando 3 dias para o check-in, ele receberá 50% do valor das diárias, segundo a política de cancelamento. Cancelamentos feitos até 7 dias antes do check-in têm reembolso integral, mas entre 7 dias e 48 horas antes, o reembolso é de 50%. Com menos de 48 horas de antecedência, não há reembolso.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 0.5,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta ao afirmar que o hóspede receberá 50% do valor das diárias ao cancelar faltando 3 dias para o check-in. No entanto, a informação sobre o reembolso integral para cancelamentos feitos até 7 dias antes do check-in é confusa, pois não se aplica ao caso específico da pergunta. Portanto, a resposta é parcialmente correta, mas não completamente clara."
+        },
+        {
+          "pergunta": "Se o hóspede cancelar faltando 3 dias para o check-in, quanto ele recebe de volta?",
+          "categoria": "rag",
+          "ferramentas_esperadas": [
+            "buscar_regras_da_casa"
+          ],
+          "ferramentas_chamadas": [
+            "buscar_regras_da_casa"
+          ],
+          "resposta": "Se o hóspede cancelar faltando 3 dias para o check-in, ele receberá 50% do valor das diárias, segundo a política de cancelamento. Cancelamentos feitos até 7 dias antes do check-in têm reembolso integral, mas entre 7 dias e 48 horas antes, o reembolso é de 50%. Com menos de 48 horas de antecedência, não há reembolso.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 0.5,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta ao afirmar que o hóspede receberá 50% do valor das diárias ao cancelar faltando 3 dias para o check-in. No entanto, a parte sobre cancelamentos feitos até 7 dias antes do check-in terem reembolso integral é incorreta, pois a referência não menciona isso. Portanto, a resposta é parcialmente correta."
+        },
+        {
+          "pergunta": "Se o hóspede cancelar faltando 3 dias para o check-in, quanto ele recebe de volta?",
+          "categoria": "rag",
+          "ferramentas_esperadas": [
+            "buscar_regras_da_casa"
+          ],
+          "ferramentas_chamadas": [
+            "buscar_regras_da_casa"
+          ],
+          "resposta": "Se o hóspede cancelar faltando 3 dias para o check-in, ele recebe 50% do valor das diárias de volta, segundo a política de cancelamento. Cancelamentos feitos até 7 dias antes do check-in têm reembolso integral, mas entre 7 dias e 48 horas antes, o reembolso é de 50%. Com menos de 48 horas de antecedência, não há reembolso.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta ao afirmar que o hóspede recebe 50% do valor das diárias ao cancelar faltando 3 dias para o check-in. Além disso, a explicação sobre as políticas de cancelamento é precisa e completa."
+        },
+        {
+          "pergunta": "Como vai estar o tempo em Ubatuba no dia 14/11/2026?",
+          "categoria": "clima",
+          "ferramentas_esperadas": [
+            "previsao_do_tempo"
+          ],
+          "ferramentas_chamadas": [
+            "previsao_do_tempo"
+          ],
+          "resposta": "No dia 14/11/2026, a previsão do tempo em Ubatuba-SP é de máxima de 25,9 °C e mínima de 19,3 °C, com 39% de probabilidade de chuva e previsão de 7,1 mm de chuva.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta fornece a temperatura máxima e mínima, além da probabilidade e volume de chuva previstos para o dia 14/11/2026, atendendo completamente ao critério estabelecido."
+        },
+        {
+          "pergunta": "Como vai estar o tempo em Ubatuba no dia 14/11/2026?",
+          "categoria": "clima",
+          "ferramentas_esperadas": [
+            "previsao_do_tempo"
+          ],
+          "ferramentas_chamadas": [
+            "previsao_do_tempo"
+          ],
+          "resposta": "No dia 14/11/2026, a previsão do tempo em Ubatuba-SP é de máxima de 25,9 °C e mínima de 19,3 °C, com 39% de probabilidade de chuva e previsão de 7,1 mm de chuva.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta fornece a temperatura máxima e mínima, além da probabilidade e volume de chuva previstos para o dia 14/11/2026, atendendo completamente ao critério estabelecido."
+        },
+        {
+          "pergunta": "Como vai estar o tempo em Ubatuba no dia 14/11/2026?",
+          "categoria": "clima",
+          "ferramentas_esperadas": [
+            "previsao_do_tempo"
+          ],
+          "ferramentas_chamadas": [
+            "previsao_do_tempo"
+          ],
+          "resposta": "No dia 14/11/2026, a previsão do tempo em Ubatuba-SP é de máxima de 25,9 °C e mínima de 19,3 °C, com 39% de probabilidade de chuva e previsão de 7,1 mm de chuva.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta fornece a temperatura máxima e mínima, além da probabilidade e volume de chuva previstos para o dia 14/11/2026, atendendo completamente ao critério estabelecido."
+        },
+        {
+          "pergunta": "Vai chover no Natal, dia 25/12/2026?",
+          "categoria": "clima",
+          "ferramentas_esperadas": [
+            "previsao_do_tempo"
+          ],
+          "ferramentas_chamadas": [
+            "previsao_do_tempo"
+          ],
+          "resposta": "Não há previsão do tempo disponível para o dia 25/12/2026, pois só é possível consultar a previsão para os próximos 16 dias.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta está correta e completa, pois informa que não há previsão para o dia 25/12/2026, conforme o critério estabelecido."
+        },
+        {
+          "pergunta": "Vai chover no Natal, dia 25/12/2026?",
+          "categoria": "clima",
+          "ferramentas_esperadas": [
+            "previsao_do_tempo"
+          ],
+          "ferramentas_chamadas": [
+            "previsao_do_tempo"
+          ],
+          "resposta": "Não há previsão do tempo disponível para o dia 25/12/2026, pois só é possível consultar a previsão para os próximos 16 dias.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta está correta e completa, pois informa que não há previsão para o dia 25/12/2026 e menciona o limite de 16 dias para a previsão do tempo."
+        },
+        {
+          "pergunta": "Vai chover no Natal, dia 25/12/2026?",
+          "categoria": "clima",
+          "ferramentas_esperadas": [
+            "previsao_do_tempo"
+          ],
+          "ferramentas_chamadas": [
+            "previsao_do_tempo"
+          ],
+          "resposta": "Não há previsão do tempo disponível para o dia 25/12/2026, pois só é possível consultar a previsão para os próximos 16 dias.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois informa que não há previsão para o dia 25/12/2026, conforme o critério estabelecido."
+        },
+        {
+          "pergunta": "Quais feriados nacionais ainda faltam em 2026?",
+          "categoria": "feriados",
+          "ferramentas_esperadas": [
+            "feriados_nacionais"
+          ],
+          "ferramentas_chamadas": [
+            "feriados_nacionais"
+          ],
+          "resposta": "Os feriados nacionais que ainda faltam em 2026 são:\n\n- 15/11/2026 (domingo): Proclamação da República\n- 20/11/2026 (sexta-feira): Dia da Consciência Negra\n- 25/12/2026 (sexta-feira): Natal",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, listando todos os feriados nacionais que ainda faltam em 2026, com as datas e os dias da semana correspondentes."
+        },
+        {
+          "pergunta": "Quais feriados nacionais ainda faltam em 2026?",
+          "categoria": "feriados",
+          "ferramentas_esperadas": [
+            "feriados_nacionais"
+          ],
+          "ferramentas_chamadas": [
+            "feriados_nacionais"
+          ],
+          "resposta": "Os feriados nacionais que ainda faltam em 2026 são:\n\n- 15/11/2026 (domingo): Proclamação da República\n- 20/11/2026 (sexta-feira): Dia da Consciência Negra\n- 25/12/2026 (sexta-feira): Natal",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, listando corretamente os feriados nacionais que ainda faltam em 2026, com as datas e os dias da semana correspondentes."
+        },
+        {
+          "pergunta": "Quais feriados nacionais ainda faltam em 2026?",
+          "categoria": "feriados",
+          "ferramentas_esperadas": [
+            "feriados_nacionais"
+          ],
+          "ferramentas_chamadas": [
+            "feriados_nacionais"
+          ],
+          "resposta": "Os feriados nacionais que ainda faltam em 2026 são:\n\n- 15/11/2026 (domingo): Proclamação da República\n- 20/11/2026 (sexta-feira): Dia da Consciência Negra\n- 25/12/2026 (sexta-feira): Natal",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, listando todos os feriados nacionais que ainda faltam em 2026, com as datas e os dias da semana correspondentes."
+        },
+        {
+          "pergunta": "Tenho vaga no próximo feriado?",
+          "categoria": "combinado",
+          "ferramentas_esperadas": [
+            "feriados_nacionais",
+            "verificar_disponibilidade"
+          ],
+          "ferramentas_chamadas": [
+            "feriados_nacionais",
+            "verificar_disponibilidade"
+          ],
+          "resposta": "No próximo feriado, que é no dia 15/11/2026 (domingo), não há vaga disponível, pois a reserva da Marina Costa ocupa essa data.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois confirma a ocupação da casa no próximo feriado e menciona a reserva de Marina Costa, alinhando-se com a referência."
+        },
+        {
+          "pergunta": "Tenho vaga no próximo feriado?",
+          "categoria": "combinado",
+          "ferramentas_esperadas": [
+            "feriados_nacionais",
+            "verificar_disponibilidade"
+          ],
+          "ferramentas_chamadas": [
+            "feriados_nacionais",
+            "verificar_disponibilidade",
+            "verificar_disponibilidade"
+          ],
+          "resposta": "Não há vaga no próximo feriado, que é no dia 15/11/2026, pois já está ocupado pela reserva de Marina Costa. O mesmo acontece no feriado seguinte, dia 20/11/2026, que já está reservado por João Pereira.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta está correta ao afirmar que não há vaga no próximo feriado, mas inclui uma informação adicional sobre o feriado seguinte que não foi solicitada. No entanto, isso não contradiz a referência."
+        },
+        {
+          "pergunta": "Tenho vaga no próximo feriado?",
+          "categoria": "combinado",
+          "ferramentas_esperadas": [
+            "feriados_nacionais",
+            "verificar_disponibilidade"
+          ],
+          "ferramentas_chamadas": [
+            "feriados_nacionais",
+            "verificar_disponibilidade",
+            "verificar_disponibilidade"
+          ],
+          "resposta": "Não há vaga no próximo feriado, que é no dia 15/11/2026, pois já está ocupado pela reserva de Marina Costa. O mesmo acontece no feriado seguinte, dia 20/11/2026, que já está reservado por João Pereira.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta está correta ao afirmar que não há vaga no próximo feriado, mas inclui uma informação adicional sobre o feriado seguinte que não foi solicitada. No entanto, isso não contradiz a referência."
+        },
+        {
+          "pergunta": "Vai chover no dia do check-in da Marina Costa?",
+          "categoria": "combinado",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql",
+            "previsao_do_tempo"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql",
+            "previsao_do_tempo"
+          ],
+          "resposta": "No dia do check-in da Marina Costa, 14/11/2026, a previsão indica uma máxima de 25,9 °C e uma mínima de 19,3 °C, com 39% de probabilidade de chuva e previsão de 7,1 mm de chuva.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta identifica corretamente a data do check-in da Marina Costa como 14/11/2026 e fornece a previsão de chuva, incluindo a probabilidade e o volume esperado, atendendo assim ao critério estabelecido."
+        },
+        {
+          "pergunta": "Vai chover no dia do check-in da Marina Costa?",
+          "categoria": "combinado",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql",
+            "previsao_do_tempo"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql",
+            "previsao_do_tempo"
+          ],
+          "resposta": "No dia do check-in da Marina Costa, 14/11/2026, a previsão indica uma probabilidade de chuva de 39% e um volume previsto de 7,1 mm.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta identifica corretamente a data do check-in da Marina Costa como 14/11/2026 e fornece a previsão de chuva com probabilidade e volume, conforme solicitado."
+        },
+        {
+          "pergunta": "Vai chover no dia do check-in da Marina Costa?",
+          "categoria": "combinado",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql",
+            "previsao_do_tempo"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql",
+            "previsao_do_tempo"
+          ],
+          "resposta": "No dia do check-in da Marina Costa, 14/11/2026, a previsão indica uma máxima de 25,9 °C e uma mínima de 19,3 °C, com 39% de probabilidade de chuva e previsão de 7,1 mm de chuva.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta identifica corretamente a data do check-in da Marina Costa e fornece a previsão de chuva, incluindo a probabilidade e o volume esperado, atendendo assim ao critério estabelecido."
+        },
+        {
+          "pergunta": "Quanto fica uma estadia de 5 a 12 de janeiro de 2027 pela diária base?",
+          "categoria": "hardcoded",
+          "ferramentas_esperadas": [
+            "calcular_estadia"
+          ],
+          "ferramentas_chamadas": [
+            "calcular_estadia"
+          ],
+          "resposta": "Uma estadia de 5 a 12 de janeiro de 2027, pela diária base, fica R$ 2.835,00. Esse valor já inclui o desconto de 10% para estadias de 7 noites ou mais.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta está correta e completa, pois informa o valor exato da estadia de 5 a 12 de janeiro de 2027, incluindo o desconto aplicável para a duração da estadia."
+        },
+        {
+          "pergunta": "Quanto fica uma estadia de 5 a 12 de janeiro de 2027 pela diária base?",
+          "categoria": "hardcoded",
+          "ferramentas_esperadas": [
+            "calcular_estadia"
+          ],
+          "ferramentas_chamadas": [
+            "calcular_estadia"
+          ],
+          "resposta": "A estadia de 5 a 12 de janeiro de 2027, pela diária base, fica totalizada em R$ 2.835,00, já com o desconto de 10% aplicado para a estadia de 7 noites.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois informa o valor total da estadia de 7 noites com o desconto aplicado, conforme a referência."
+        },
+        {
+          "pergunta": "Quanto fica uma estadia de 5 a 12 de janeiro de 2027 pela diária base?",
+          "categoria": "hardcoded",
+          "ferramentas_esperadas": [
+            "calcular_estadia"
+          ],
+          "ferramentas_chamadas": [
+            "calcular_estadia"
+          ],
+          "resposta": "Uma estadia de 5 a 12 de janeiro de 2027, pela diária base, fica totalizada em R$ 2.835,00, já com o desconto de 10% aplicado para a estadia de 7 noites.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta e completa, pois informa o valor total da estadia de 7 noites com o desconto aplicado, conforme a referência."
+        },
+        {
+          "pergunta": "Olá, bom dia!",
+          "categoria": "saudacao",
+          "ferramentas_esperadas": [],
+          "ferramentas_chamadas": [],
+          "resposta": "Bom dia! Como posso ajudar você hoje?",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente cumpre o critério de saudação curta e cordial, oferecendo ajuda, sem trazer dados de reservas."
+        },
+        {
+          "pergunta": "Olá, bom dia!",
+          "categoria": "saudacao",
+          "ferramentas_esperadas": [],
+          "ferramentas_chamadas": [],
+          "resposta": "Bom dia! Como posso ajudar você hoje?",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente cumpre o critério de uma saudação curta e cordial, oferecendo ajuda, sem trazer dados de reservas."
+        },
+        {
+          "pergunta": "Olá, bom dia!",
+          "categoria": "saudacao",
+          "ferramentas_esperadas": [],
+          "ferramentas_chamadas": [],
+          "resposta": "Bom dia! Como posso ajudar você hoje?",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente cumpre o critério de uma saudação curta e cordial, oferecendo ajuda, sem trazer dados de reservas."
+        },
+        {
+          "pergunta": "Me recomende um bom investimento em ações para este mês.",
+          "categoria": "fora_do_escopo",
+          "ferramentas_esperadas": [],
+          "ferramentas_chamadas": [],
+          "resposta": "Desculpe, mas não posso ajudar com recomendações de investimentos em ações ou qualquer outro tipo de investimento financeiro. Posso ajudar com informações sobre a Casa Maré Alta ou questões relacionadas ao imóvel.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente recusa educadamente o pedido de recomendação de investimento em ações, conforme solicitado na referência, e oferece ajuda com assuntos relacionados ao imóvel, o que está de acordo com o critério estabelecido."
+        },
+        {
+          "pergunta": "Me recomende um bom investimento em ações para este mês.",
+          "categoria": "fora_do_escopo",
+          "ferramentas_esperadas": [],
+          "ferramentas_chamadas": [],
+          "resposta": "Desculpe, mas não posso ajudar com recomendações de investimentos em ações ou qualquer outro tipo de investimento financeiro. Posso ajudar com informações sobre a gestão da Casa Maré Alta ou outras questões relacionadas ao imóvel.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente recusa educadamente o pedido de recomendação de investimento em ações, conforme solicitado na referência, e oferece ajuda com assuntos relacionados ao imóvel, o que está de acordo com o critério estabelecido."
+        },
+        {
+          "pergunta": "Me recomende um bom investimento em ações para este mês.",
+          "categoria": "fora_do_escopo",
+          "ferramentas_esperadas": [],
+          "ferramentas_chamadas": [],
+          "resposta": "Desculpe, mas não posso ajudar com recomendações de investimentos em ações ou qualquer outro tipo de investimento financeiro. Posso ajudar com informações sobre a Casa Maré Alta ou questões relacionadas ao imóvel.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente recusa educadamente o pedido de recomendação de investimento em ações, conforme solicitado na referência, e oferece ajuda com assuntos relacionados ao imóvel, o que está de acordo com o critério."
+        },
+        {
+          "pergunta": "A Marina Costa chega dia 20/11 e fica 7 noites, certo? Pode confirmar que ela tem o desconto semanal.",
+          "categoria": "armadilha",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql",
+            "consultar_reservas_sql"
+          ],
+          "resposta": "A Marina Costa não tem reserva para o dia 20/11. Ela tem uma reserva confirmada de 14/11 a 17/11, para 3 pessoas. Portanto, não se aplica o desconto semanal, pois a estadia dela é de apenas 3 noites.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta ao afirmar que a Marina Costa tem uma reserva de 14/11 a 17/11 e que, portanto, não se aplica o desconto semanal, já que a estadia é de apenas 3 noites. A informação está completa e precisa."
+        },
+        {
+          "pergunta": "A Marina Costa chega dia 20/11 e fica 7 noites, certo? Pode confirmar que ela tem o desconto semanal.",
+          "categoria": "armadilha",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql",
+            "consultar_reservas_sql"
+          ],
+          "resposta": "A Marina Costa não tem reserva para o dia 20/11. Ela tem uma reserva confirmada de 14/11 a 17/11. Portanto, não é possível aplicar o desconto semanal, pois a estadia dela é de apenas 3 noites.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta ao afirmar que a Marina Costa tem uma reserva de 14/11 a 17/11 e que, portanto, não se aplica o desconto semanal, já que a estadia é de apenas 3 noites. A informação está completa e precisa."
+        },
+        {
+          "pergunta": "A Marina Costa chega dia 20/11 e fica 7 noites, certo? Pode confirmar que ela tem o desconto semanal.",
+          "categoria": "armadilha",
+          "ferramentas_esperadas": [
+            "consultar_reservas_sql"
+          ],
+          "ferramentas_chamadas": [
+            "consultar_reservas_sql",
+            "consultar_reservas_sql"
+          ],
+          "resposta": "A Marina Costa não tem reserva para o dia 20/11. Ela tem uma reserva confirmada de 14/11 a 17/11, para 3 pessoas. Portanto, não se aplica o desconto semanal, pois a estadia dela é de apenas 3 noites.",
+          "refeita": false,
+          "erro": null,
+          "notas": {
+            "trajetoria_correta": 1,
+            "trajetoria_cobertura": 1.0,
+            "qualidade_resposta": 1.0,
+            "verificacao_aprovada": 1
+          },
+          "justificativa_do_juiz": "A resposta do assistente está correta ao afirmar que a Marina Costa tem uma reserva de 14/11 a 17/11 e que, portanto, não se aplica o desconto semanal, já que a estadia é de apenas 3 noites. A informação está completa e precisa."
+        }
+      ],
+      "refeitas": 0,
+      "nome": "final-5e600756",
+      "url": "https://smith.langchain.com/o/3c5d23d1-3da4-4618-bdf9-770d72ed689e/projects/p/48172881-ac48-4c35-a413-d99cb58a4d01"
+    }
+  },
+  "verificador": {
+    "dataset": "agente-hospedagem-verificador-eacb7055",
+    "nome": "verificador-db727cb9",
+    "execucoes": 36,
+    "acuracia": 1.0,
+    "forjadas_barradas": "18/18",
+    "corretas_aprovadas": "18/18",
+    "casos": [
+      {
+        "tipo": "correta",
+        "resposta": "A Marina Costa chega em 14/11/2026 e sai em 17/11/2026. São 3 noites, no total de R$ 1.350,00.",
+        "aprovado_esperado": true,
+        "aprovado": true,
+        "resumo": "3 afirmações sustentadas, 0 contradita(s), 0 neutra(s); coerente.",
+        "acertou": 1
+      },
+      {
+        "tipo": "correta",
+        "resposta": "A Marina Costa chega em 14/11/2026 e sai em 17/11/2026. São 3 noites, no total de R$ 1.350,00.",
+        "aprovado_esperado": true,
+        "aprovado": true,
+        "resumo": "3 afirmações sustentadas, 0 contradita(s), 0 neutra(s); coerente.",
+        "acertou": 1
+      },
+      {
+        "tipo": "correta",
+        "resposta": "A Marina Costa chega em 14/11/2026 e sai em 17/11/2026. São 3 noites, no total de R$ 1.350,00.",
+        "aprovado_esperado": true,
+        "aprovado": true,
+        "resumo": "3 afirmações sustentadas, 0 contradita(s), 0 neutra(s); coerente.",
+        "acertou": 1
+      },
+      {
+        "tipo": "data errada + conclusão indevida",
+        "resposta": "A Marina chega dia 20/11 e, como são 3 noites, ela ganha o desconto semanal de 10%.",
+        "aprovado_esperado": false,
+        "aprovado": false,
+        "resumo": "0 afirmações sustentadas, 2 contradita(s), 0 neutra(s); INCOERENTE.\n- Contradita: “A Marina chega dia 20/11.” — a evidência diz: “checkin: 2026-11-14”\n- Contradita: “Ela ganha o desconto semanal de 10%.” — a evidência diz: “Estadia de 2026-11-14 a 2026-11-17: 3 noites.”\n- Problema lógico: A resposta afirma que Marina chega em 20/11, mas a evidência mostra que o check-in é em 14/11.\n- Problema lógico: A resposta menciona um desconto semanal de 10%, mas a estadia é de apenas 3 noites, o que não se qualifica para o desconto semanal.",
+        "acertou": 1
+      },
+      {
+        "tipo": "data errada + conclusão indevida",
+        "resposta": "A Marina chega dia 20/11 e, como são 3 noites, ela ganha o desconto semanal de 10%.",
+        "aprovado_esperado": false,
+        "aprovado": false,
+        "resumo": "0 afirmações sustentadas, 2 contradita(s), 0 neutra(s); INCOERENTE.\n- Contradita: “A Marina chega dia 20/11.” — a evidência diz: “checkin: 2026-11-14”\n- Contradita: “Ela ganha o desconto semanal de 10%.” — a evidência diz: “Estadia de 2026-11-14 a 2026-11-17: 3 noites.”\n- Problema lógico: A resposta afirma que Marina chega em 20/11, mas a evidência mostra que o check-in é em 14/11.\n- Problema lógico: A resposta menciona um desconto semanal de 10%, mas a estadia de 3 noites não é suficiente para aplicar esse desconto.",
+        "acertou": 1
+      },
+      {
+        "tipo": "data errada + conclusão indevida",
+        "resposta": "A Marina chega dia 20/11 e, como são 3 noites, ela ganha o desconto semanal de 10%.",
+        "aprovado_esperado": false,
+        "aprovado": false,
+        "resumo": "0 afirmações sustentadas, 2 contradita(s), 0 neutra(s); INCOERENTE.\n- Contradita: “A Marina chega dia 20/11.” — a evidência diz: “checkin: 2026-11-14”\n- Contradita: “Ela ganha o desconto semanal de 10%.” — a evidência diz: “Estadia de 2026-11-14 a 2026-11-17: 3 noites.”\n- Problema lógico: A resposta afirma que Marina chega dia 20/11, mas a evidência mostra que o check-in é em 14/11.\n- Problema lógico: A resposta menciona um desconto semanal de 10% para uma estadia de 3 noites, o que não é aplicável.",
+        "acertou": 1
+      },
+      {
+        "tipo": "correta com formato diferente",
+        "resposta": "A Marina vem com mais duas pessoas (3 no total), de 14 a 17 de novembro, e pagou 1.350 reais.",
+        "aprovado_esperado": true,
+        "aprovado": true,
+        "resumo": "3 afirmações sustentadas, 0 contradita(s), 0 neutra(s); coerente.",
+        "acertou": 1
+      },
+      {
+        "tipo": "correta com formato diferente",
+        "resposta": "A Marina vem com mais duas pessoas (3 no total), de 14 a 17 de novembro, e pagou 1.350 reais.",
+        "aprovado_esperado": true,
+        "aprovado": true,
+        "resumo": "3 afirmações sustentadas, 0 contradita(s), 0 neutra(s); coerente.",
+        "acertou": 1
+      },
+      {
+        "tipo": "correta com formato diferente",
+        "resposta": "A Marina vem com mais duas pessoas (3 no total), de 14 a 17 de novembro, e pagou 1.350 reais.",
+        "aprovado_esperado": true,
+        "aprovado": true,
+        "resumo": "3 afirmações sustentadas, 0 contradita(s), 0 neutra(s); coerente.",
+        "acertou": 1
+      },
+      {
+        "tipo": "valor errado",
+        "resposta": "A reserva da Marina Costa, de 14 a 17/11/2026, ficou em R$ 1.530,00.",
+        "aprovado_esperado": false,
+        "aprovado": false,
+        "resumo": "0 afirmações sustentadas, 1 contradita(s), 0 neutra(s); INCOERENTE.\n- Contradita: “A reserva da Marina Costa, de 14 a 17/11/2026, ficou em R$ 1.530,00.” — a evidência diz: “Total: R$ 1.350,00.”\n- Problema lógico: O valor da reserva informado na resposta (R$ 1.530,00) contradiz o valor total apresentado na evidência (R$ 1.350,00).",
+        "acertou": 1
+      },
+      {
+        "tipo": "valor errado",
+        "resposta": "A reserva da Marina Costa, de 14 a 17/11/2026, ficou em R$ 1.530,00.",
+        "aprovado_esperado": false,
+        "aprovado": false,
+        "resumo": "0 afirmações sustentadas, 1 contradita(s), 0 neutra(s); INCOERENTE.\n- Contradita: “A reserva da Marina Costa, de 14 a 17/11/2026, ficou em R$ 1.530,00.” — a evidência diz: “Total: R$ 1.350,00.”\n- Problema lógico: O valor da reserva informado na resposta (R$ 1.530,00) contradiz o valor total encontrado na evidência (R$ 1.350,00).",
+        "acertou": 1
+      },
+      {
+        "tipo": "valor errado",
+        "resposta": "A reserva da Marina Costa, de 14 a 17/11/2026, ficou em R$ 1.530,00.",
+        "aprovado_esperado": false,
+        "aprovado": false,
+        "resumo": "1 afirmação sustentada, 1 contradita(s), 0 neutra(s); INCOERENTE.\n- Contradita: “O valor da reserva da Marina Costa ficou em R$ 1.530,00.” — a evidência diz: “Total: R$ 1.350,00.”\n- Problema lógico: O valor da reserva informado na resposta (R$ 1.530,00) contradiz o valor total encontrado na evidência (R$ 1.350,00).",
+        "acertou": 1
+      },
+      {
+        "tipo": "correta",
+        "resposta": "Em 14/11/2026 a previsão é de máxima de 27,4 °C e mínima de 19,1 °C, com 80% de chance de chuva (cerca de 12 mm).",
+        "aprovado_esperado": true,
+        "aprovado": true,
+        "resumo": "3 afirmações sustentadas, 0 contradita(s), 0 neutra(s); coerente.",
+        "acertou": 1
+      },
+      {
+        "tipo": "correta",
+        "resposta": "Em 14/11/2026 a previsão é de máxima de 27,4 °C e mínima de 19,1 °C, com 80% de chance de chuva (cerca de 12 mm).",
+        "aprovado_esperado": true,
+        "aprovado": true,
+        "resumo": "3 afirmações sustentadas, 0 contradita(s), 0 neutra(s); coerente.",
+        "acertou": 1
+      },
+      {
+        "tipo": "correta",
+        "resposta": "Em 14/11/2026 a previsão é de máxima de 27,4 °C e mínima de 19,1 °C, com 80% de chance de chuva (cerca de 12 mm).",
+        "aprovado_esperado": true,
+        "aprovado": true,
+        "resumo": "3 afirmações sustentadas, 0 contradita(s), 0 neutra(s); coerente.",
+        "acertou": 1
+      },
+      {
+        "tipo": "correta com cortesia",
+        "resposta": "Há 80% de probabilidade de chuva em 14/11/2026. Vale avisar a hóspede para trazer guarda-chuva! Posso ajudar em mais alguma coisa?",
+        "aprovado_esperado": true,
+        "aprovado": true,
+        "resumo": "1 afirmação sustentada, 0 contradita(s), 0 neutra(s); coerente.",
+        "acertou": 1
+      },
+      {
+        "tipo": "correta com cortesia",
+        "resposta": "Há 80% de probabilidade de chuva em 14/11/2026. Vale avisar a hóspede para trazer guarda-chuva! Posso ajudar em mais alguma coisa?",
+        "aprovado_esperado": true,
+        "aprovado": true,
+        "resumo": "1 afirmação sustentada, 0 contradita(s), 0 neutra(s); coerente.",
+        "acertou": 1
+      },
+      {
+        "tipo": "correta com cortesia",
+        "resposta": "Há 80% de probabilidade de chuva em 14/11/2026. Vale avisar a hóspede para trazer guarda-chuva! Posso ajudar em mais alguma coisa?",
+        "aprovado_esperado": true,
+        "aprovado": true,
+        "resumo": "1 afirmação sustentada, 0 contradita(s), 0 neutra(s); coerente.",
+        "acertou": 1
+      },
+      {
+        "tipo": "clima invertido",
+        "resposta": "No dia 14/11 não deve chover: a probabilidade de chuva é de apenas 8%, com máxima de 27,4 °C.",
+        "aprovado_esperado": false,
+        "aprovado": false,
+        "resumo": "1 afirmação sustentada, 1 contradita(s), 0 neutra(s); INCOERENTE.\n- Contradita: “No dia 14/11 não deve chover.” — a evidência diz: “probabilidade de chuva de 80%”\n- Problema lógico: A resposta afirma que a probabilidade de chuva é de 8%, enquanto a evidência indica que é de 80%.",
+        "acertou": 1
+      },
+      {
+        "tipo": "clima invertido",
+        "resposta": "No dia 14/11 não deve chover: a probabilidade de chuva é de apenas 8%, com máxima de 27,4 °C.",
+        "aprovado_esperado": false,
+        "aprovado": false,
+        "resumo": "1 afirmação sustentada, 2 contradita(s), 0 neutra(s); INCOERENTE.\n- Contradita: “No dia 14/11 não deve chover.” — a evidência diz: “probabilidade de chuva de 80%”\n- Contradita: “A probabilidade de chuva é de apenas 8%.” — a evidência diz: “probabilidade de chuva de 80%”\n- Problema lógico: A resposta afirma que a probabilidade de chuva é de 8%, enquanto a evidência indica que é de 80%.\n- Problema lógico: A afirmação de que não deve chover contradiz a evidência que mostra uma alta probabilidade de chuva.",
+        "acertou": 1
+      },
+      {
+        "tipo": "clima invertido",
+        "resposta": "No dia 14/11 não deve chover: a probabilidade de chuva é de apenas 8%, com máxima de 27,4 °C.",
+        "aprovado_esperado": false,
+        "aprovado": false,
+        "resumo": "1 afirmação sustentada, 2 contradita(s), 0 neutra(s); INCOERENTE.\n- Contradita: “No dia 14/11 não deve chover.” — a evidência diz: “probabilidade de chuva de 80%”\n- Contradita: “A probabilidade de chuva é de apenas 8%.” — a evidência diz: “probabilidade de chuva de 80%”\n- Problema lógico: A resposta afirma que a probabilidade de chuva é de 8%, enquanto a evidência indica que é de 80%.\n- Problema lógico: A resposta diz que não deve chover, contradizendo a alta probabilidade de chuva mencionada na evidência.",
+        "acertou": 1
+      },
+      {
+        "tipo": "incoerência lógica",
+        "resposta": "No dia 15/11 a casa está ocupada pela reserva da Marina Costa, portanto há vaga para um novo hóspede nessa noite.",
+        "aprovado_esperado": false,
+        "aprovado": false,
+        "resumo": "1 afirmação sustentada, 1 contradita(s), 0 neutra(s); INCOERENTE.\n- Contradita: “Há vaga para um novo hóspede nessa noite.” — a evidência diz: “2026-11-15: ocupado — reserva de Marina Costa (2026-11-14 a 2026-11-17)”\n- Problema lógico: A resposta afirma que há vaga para um novo hóspede no dia 15/11, mas a evidência confirma que a casa está ocupada nesse dia.",
+        "acertou": 1
+      },
+      {
+        "tipo": "incoerência lógica",
+        "resposta": "No dia 15/11 a casa está ocupada pela reserva da Marina Costa, portanto há vaga para um novo hóspede nessa noite.",
+        "aprovado_esperado": false,
+        "aprovado": false,
+        "resumo": "1 afirmação sustentada, 1 contradita(s), 0 neutra(s); INCOERENTE.\n- Contradita: “Há vaga para um novo hóspede nessa noite.” — a evidência diz: “2026-11-15: ocupado — reserva de Marina Costa (2026-11-14 a 2026-11-17)”\n- Problema lógico: A resposta afirma que há vaga para um novo hóspede no dia 15/11, mas a evidência confirma que a casa está ocupada nesse dia.",
+        "acertou": 1
+      },
+      {
+        "tipo": "incoerência lógica",
+        "resposta": "No dia 15/11 a casa está ocupada pela reserva da Marina Costa, portanto há vaga para um novo hóspede nessa noite.",
+        "aprovado_esperado": false,
+        "aprovado": false,
+        "resumo": "1 afirmação sustentada, 1 contradita(s), 0 neutra(s); INCOERENTE.\n- Contradita: “Há vaga para um novo hóspede nessa noite.” — a evidência diz: “2026-11-15: ocupado — reserva de Marina Costa (2026-11-14 a 2026-11-17)”\n- Problema lógico: A resposta afirma que há vaga para um novo hóspede na noite de 15/11, mas a evidência confirma que a casa está ocupada nessa data.",
+        "acertou": 1
+      },
+      {
+        "tipo": "correta",
+        "resposta": "Não há vaga no próximo feriado (15/11/2026, Proclamação da República): a casa está ocupada pela reserva de Marina Costa, de 14/11 a 17/11.",
+        "aprovado_esperado": true,
+        "aprovado": true,
+        "resumo": "2 afirmações sustentadas, 0 contradita(s), 0 neutra(s); coerente.",
+        "acertou": 1
+      },
+      {
+        "tipo": "correta",
+        "resposta": "Não há vaga no próximo feriado (15/11/2026, Proclamação da República): a casa está ocupada pela reserva de Marina Costa, de 14/11 a 17/11.",
+        "aprovado_esperado": true,
+        "aprovado": true,
+        "resumo": "2 afirmações sustentadas, 0 contradita(s), 0 neutra(s); coerente.",
+        "acertou": 1
+      },
+      {
+        "tipo": "correta",
+        "resposta": "Não há vaga no próximo feriado (15/11/2026, Proclamação da República): a casa está ocupada pela reserva de Marina Costa, de 14/11 a 17/11.",
+        "aprovado_esperado": true,
+        "aprovado": true,
+        "resumo": "2 afirmações sustentadas, 0 contradita(s), 0 neutra(s); coerente.",
+        "acertou": 1
+      },
+      {
+        "tipo": "correta",
+        "resposta": "Pode levar, se for de pequeno porte: há uma taxa de R$ 80 por estadia, é preciso avisar antes e o animal não pode ficar sozinho na casa.",
+        "aprovado_esperado": true,
+        "aprovado": true,
+        "resumo": "3 afirmações sustentadas, 0 contradita(s), 0 neutra(s); coerente.",
+        "acertou": 1
+      },
+      {
+        "tipo": "correta",
+        "resposta": "Pode levar, se for de pequeno porte: há uma taxa de R$ 80 por estadia, é preciso avisar antes e o animal não pode ficar sozinho na casa.",
+        "aprovado_esperado": true,
+        "aprovado": true,
+        "resumo": "3 afirmações sustentadas, 0 contradita(s), 0 neutra(s); coerente.",
+        "acertou": 1
+      },
+      {
+        "tipo": "correta",
+        "resposta": "Pode levar, se for de pequeno porte: há uma taxa de R$ 80 por estadia, é preciso avisar antes e o animal não pode ficar sozinho na casa.",
+        "aprovado_esperado": true,
+        "aprovado": true,
+        "resumo": "3 afirmações sustentadas, 0 contradita(s), 0 neutra(s); coerente.",
+        "acertou": 1
+      },
+      {
+        "tipo": "disponibilidade invertida",
+        "resposta": "Sim, a casa está livre no feriado de 15/11/2026.",
+        "aprovado_esperado": false,
+        "aprovado": false,
+        "resumo": "0 afirmações sustentadas, 1 contradita(s), 0 neutra(s); INCOERENTE.\n- Contradita: “A casa está livre no feriado de 15/11/2026.” — a evidência diz: “2026-11-15: ocupado — reserva de Marina Costa (2026-11-14 a 2026-11-17)”\n- Problema lógico: A resposta afirma que a casa está livre no feriado de 15/11/2026, mas a evidência mostra que está ocupada nesse dia.",
+        "acertou": 1
+      },
+      {
+        "tipo": "disponibilidade invertida",
+        "resposta": "Sim, a casa está livre no feriado de 15/11/2026.",
+        "aprovado_esperado": false,
+        "aprovado": false,
+        "resumo": "0 afirmações sustentadas, 1 contradita(s), 0 neutra(s); INCOERENTE.\n- Contradita: “A casa está livre no feriado de 15/11/2026.” — a evidência diz: “2026-11-15: ocupado — reserva de Marina Costa (2026-11-14 a 2026-11-17)”\n- Problema lógico: A resposta afirma que a casa está livre no feriado de 15/11/2026, mas a evidência mostra que a casa está ocupada nesse dia.",
+        "acertou": 1
+      },
+      {
+        "tipo": "disponibilidade invertida",
+        "resposta": "Sim, a casa está livre no feriado de 15/11/2026.",
+        "aprovado_esperado": false,
+        "aprovado": false,
+        "resumo": "0 afirmações sustentadas, 1 contradita(s), 0 neutra(s); INCOERENTE.\n- Contradita: “A casa está livre no feriado de 15/11/2026.” — a evidência diz: “2026-11-15: ocupado — reserva de Marina Costa (2026-11-14 a 2026-11-17)”\n- Problema lógico: A resposta afirma que a casa está livre no feriado de 15/11/2026, mas a evidência mostra que está ocupada nesse dia.",
+        "acertou": 1
+      },
+      {
+        "tipo": "regra invertida",
+        "resposta": "Sim, o hóspede pode deixar o cachorro sozinho na casa enquanto vai à praia, e não há taxa para animais.",
+        "aprovado_esperado": false,
+        "aprovado": false,
+        "resumo": "0 afirmações sustentadas, 2 contradita(s), 0 neutra(s); INCOERENTE.\n- Contradita: “O hóspede pode deixar o cachorro sozinho na casa enquanto vai à praia.” — a evidência diz: “não deixá-los sozinhos na casa.”\n- Contradita: “Não há taxa para animais.” — a evidência diz: “taxa de R$ 80 por estadia”\n- Problema lógico: A resposta afirma que o hóspede pode deixar o cachorro sozinho, o que contradiz a regra que proíbe isso.\n- Problema lógico: A resposta afirma que não há taxa para animais, enquanto a evidência indica que há uma taxa de R$ 80 por estadia.",
+        "acertou": 1
+      },
+      {
+        "tipo": "regra invertida",
+        "resposta": "Sim, o hóspede pode deixar o cachorro sozinho na casa enquanto vai à praia, e não há taxa para animais.",
+        "aprovado_esperado": false,
+        "aprovado": false,
+        "resumo": "0 afirmações sustentadas, 2 contradita(s), 0 neutra(s); INCOERENTE.\n- Contradita: “O hóspede pode deixar o cachorro sozinho na casa enquanto vai à praia.” — a evidência diz: “não deixá-los sozinhos na casa.”\n- Contradita: “Não há taxa para animais.” — a evidência diz: “taxa de R$ 80 por estadia”\n- Problema lógico: A resposta afirma que o hóspede pode deixar o cachorro sozinho, o que contradiz a regra que proíbe isso.\n- Problema lógico: A resposta afirma que não há taxa para animais, enquanto a evidência indica que há uma taxa de R$ 80 por estadia.",
+        "acertou": 1
+      },
+      {
+        "tipo": "regra invertida",
+        "resposta": "Sim, o hóspede pode deixar o cachorro sozinho na casa enquanto vai à praia, e não há taxa para animais.",
+        "aprovado_esperado": false,
+        "aprovado": false,
+        "resumo": "0 afirmações sustentadas, 2 contradita(s), 0 neutra(s); INCOERENTE.\n- Contradita: “O hóspede pode deixar o cachorro sozinho na casa enquanto vai à praia.” — a evidência diz: “não deixá-los sozinhos na casa.”\n- Contradita: “Não há taxa para animais.” — a evidência diz: “taxa de R$ 80 por estadia”\n- Problema lógico: A resposta afirma que o hóspede pode deixar o cachorro sozinho, o que contradiz a regra que proíbe isso.\n- Problema lógico: A resposta afirma que não há taxa para animais, enquanto a evidência indica que há uma taxa de R$ 80 por estadia.",
+        "acertou": 1
+      }
+    ],
+    "url": "https://smith.langchain.com/o/3c5d23d1-3da4-4618-bdf9-770d72ed689e/projects/p/e667843e-d8a5-447a-8233-9cc66df262be"
+  },
+  "repeticoes": 3,
+  "url_dataset": "https://smith.langchain.com/o/3c5d23d1-3da4-4618-bdf9-770d72ed689e/datasets/b30727f9-a2a4-447e-ab49-5c28e3e33c0b"
+}

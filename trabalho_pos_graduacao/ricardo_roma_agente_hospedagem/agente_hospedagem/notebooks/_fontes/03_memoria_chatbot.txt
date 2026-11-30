@@ -1,0 +1,378 @@
+#%% md
+# Fase 3 — Memória de curto e longo prazo: o agente vira chatbot
+
+**Projeto:** Maré, agente de gestão da Casa Maré Alta · **Autor:** Ricardo Vieira Roma
+
+**Itens de rubrica cobertos neste notebook**
+
+| # | Item | Seção |
+|---|---|---|
+| 3.1 | Memória de curto x longo prazo com a taxonomia CoALA | 1 |
+| 3.2 | Gestão da janela de contexto: sliding window / sumarização + busca vetorial | 2 |
+| 3.3 | Comparação de ferramentas especializadas de memória | 3 |
+| 3.4 | Chatbot conversacional com memória de curto prazo | 4 |
+| 3.5 | Fluxos de conversação com reconhecimento de intenção e extração de entidades | 5 |
+| 3.6 | Validação em conversa real de múltiplos turnos (contexto mantido e decomposição) | 6 |
+
+{{TABELA_RUBRICA}}
+
+#%% code
+{{PREPARO}}
+
+#%% code
+import shutil
+import seed_db
+from hospedagem_agente import db
+
+seed_db.popular()
+shutil.rmtree(config.caminho("CAMINHO_INDICE_MEMORIA"), ignore_errors=True)   # memória de longo prazo zerada
+print(len(db.listar_reservas()), "reservas | memória de longo prazo em:", config.caminho("CAMINHO_INDICE_MEMORIA").name)
+
+#%% md
+## 1. Curto prazo x longo prazo no domínio (taxonomia CoALA)
+
+O framework **CoALA** (*Cognitive Architectures for Language Agents*) separa a **memória de trabalho**
+(o que está "na cabeça" do agente agora) das **memórias de longo prazo**, e divide estas em três tipos.
+
+| Memória (CoALA) | O que é | No Maré | Onde fica | Quem escreve |
+|---|---|---|---|---|
+| **De trabalho** (curto prazo) | O contexto da tarefa em andamento | As mensagens da conversa atual: perguntas, respostas e resultados de ferramentas. É o que resolve "ela", "esse dia", "e na semana seguinte?" | Estado da sessão (checkpointer), por `thread_id` | O próprio ciclo do agente, a cada turno |
+| **Semântica** (longo prazo) | Fatos sobre o mundo e sobre o usuário | "O João sempre pede check-in antecipado"; "prefiro mensagens em tom informal"; e, somente leitura, os documentos da casa | Índice vetorial de lembranças (FAISS em disco) + índice de documentos | O agente, pela ferramenta `salvar_lembranca` |
+| **Episódica** (longo prazo) | Experiências passadas | "Em 10/11 combinamos deixar o berço montado para a Marina" — o resumo de cada conversa encerrada | O mesmo índice de lembranças, com `tipo = episodica` | `registrar_episodio`, ao fim da sessão |
+| **Procedural** (longo prazo) | Como agir | As regras de decisão e os exemplos do prompt de sistema; o código das ferramentas | `prompts.py` e `tools/` | O desenvolvedor (não muda em tempo de execução) |
+
+**O critério de separação no domínio.** Vai para o **curto prazo** o que só importa nesta conversa
+(a data que acabei de consultar, o hóspede de quem estamos falando). Vai para o **longo prazo** o que
+continuará verdadeiro semana que vem (preferências, particularidades de hóspedes, combinados).
+
+**O que *não* é memória do agente.** Reservas, valores e datas ficam no banco e são consultados a cada
+pergunta. Guardar "a Marina chega dia 14" como lembrança criaria uma segunda fonte da verdade, que
+ficaria errada no dia em que a reserva fosse alterada. A docstring da ferramenta de memória diz isso
+ao modelo: *"Não use para dados que já estão no banco de reservas."*
+
+#%% md
+## 2. Gestão da janela de contexto
+
+A janela de contexto é finita e cada token custa. No Maré, as mensagens são **pesadas**: o resultado
+de uma consulta SQL ou de uma busca nos documentos tem centenas de tokens. A estratégia combina três
+técnicas, cada uma cobrindo a falha da outra:
+
+| Técnica | O que resolve | O que ela sozinha não resolve |
+|---|---|---|
+| **Janela deslizante** (sliding window) | Mantém as mensagens recentes literais, dentro de um teto de tokens | Esquece abruptamente o começo da conversa |
+| **Sumarização** | Preserva o essencial do que saiu da janela (nomes, datas, combinados) | Não alcança o que foi dito em *outras* conversas |
+| **Busca vetorial** | Traz de volta lembranças de longo prazo relevantes para a pergunta atual | Não substitui o contexto imediato da conversa |
+
+`memory.montar_contexto` implementa a combinação de forma explícita:
+
+#%% code
+import inspect
+from hospedagem_agente import memory
+
+print(inspect.getsource(memory.montar_contexto))
+
+#%% code
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from langchain_core.messages.utils import count_tokens_approximately
+
+# Uma lembrança de uma conversa anterior...
+memory.obter_memoria().salvar("O João Pereira sempre pede check-in antecipado, por volta das 12h.", "semantica")
+
+# ...e uma conversa longa, em que o assunto do começo já saiu da janela.
+historico = [SystemMessage("Você é o Maré, assistente da Casa Maré Alta."),
+             HumanMessage("A Marina Costa pediu berço; combinei de deixar montado no quarto principal."),
+             AIMessage("Anotado: berço montado no quarto principal para a Marina, que chega em 14/11.")]
+for i in range(1, 16):
+    historico += [HumanMessage(f"Como está a reserva número {i}? " + "detalhe " * 25),
+                  AIMessage(f"A reserva {i} está confirmada. " + "detalhe " * 25)]
+historico.append(HumanMessage("O João chega semana que vem. Tem algo que eu deva preparar?"))
+
+contexto = memory.montar_contexto(historico, pergunta="O João chega semana que vem. Tem algo que eu deva preparar?")
+
+print(f"Histórico completo : {len(historico)} mensagens, ~{count_tokens_approximately(historico)} tokens")
+print(f"Contexto montado   : {len(contexto)} mensagens, ~{count_tokens_approximately(contexto)} tokens\n")
+print("--- Mensagem de sistema do contexto montado ---")
+print(contexto[0].content)
+print("\n--- Mensagens recentes mantidas literais (janela) ---")
+print("primeira:", contexto[1].content[:45], "... | última:", contexto[-1].content)
+
+#%% md
+O contexto montado tem as três partes: o **resumo** recupera o combinado do berço (que tinha saído da
+janela), as **12 mensagens recentes** continuam literais e a **busca vetorial** trouxe a lembrança do
+João — que nunca foi mencionada nesta conversa.
+
+**No agente**, as mesmas técnicas estão ligadas de fábrica: a sumarização e a janela pelo
+`SummarizationMiddleware` (resume quando o histórico passa de 3.000 tokens e mantém as 12 mensagens
+mais recentes), e a busca vetorial pela ferramenta `buscar_lembrancas`, que o agente chama quando a
+pergunta envolve preferências ou combinados. Abaixo, a sumarização acontecendo de verdade no estado
+do agente — com o limite reduzido só para a demonstração caber em poucos turnos.
+
+#%% code
+from langgraph.checkpoint.memory import InMemorySaver
+from hospedagem_agente import agent
+
+limite_original, manter_original = memory.MAX_TOKENS_JANELA, memory.MENSAGENS_PARA_RESUMIR
+memory.MAX_TOKENS_JANELA, memory.MENSAGENS_PARA_RESUMIR = 700, 4      # só para a demonstração
+agente_demo = agent.criar_agente(checkpointer=InMemorySaver())
+memory.MAX_TOKENS_JANELA, memory.MENSAGENS_PARA_RESUMIR = limite_original, manter_original
+
+for pergunta in ["Quem chega nos próximos 7 dias?",
+                 "Quais são os feriados que ainda faltam este ano?",
+                 "Qual é a política de cancelamento?",
+                 "Qual é a senha do wi-fi?",
+                 "Sobre quem chega nos próximos dias: quem é a primeira pessoa a chegar?"]:
+    texto, trajetoria = agent.conversar(agente_demo, pergunta, "janela")
+    estado = agent.mensagens_da_sessao(agente_demo, "janela")
+    print(f"[{len(estado):2} msgs no estado, ~{count_tokens_approximately(estado):4} tokens] {pergunta}")
+print("\nResposta ao último turno:", texto)
+print("\n--- Primeira mensagem do estado (o resumo que substituiu as mensagens antigas) ---")
+print(str(agent.mensagens_da_sessao(agente_demo, "janela")[0].content)[:900])
+
+#%% md
+## 3. Ferramentas especializadas de memória: comparação
+
+| | **LangMem** | **Mem0** | **Letta (ex-MemGPT)** |
+|---|---|---|---|
+| **O que é** | Biblioteca do ecossistema LangChain para memória de longo prazo em agentes LangGraph | Camada de memória independente de framework, de código aberto e também como serviço gerenciado | Plataforma/servidor de agentes com estado, nascida do artigo MemGPT |
+| **Arquitetura** | Ferramentas que o próprio agente chama para gravar e buscar memórias ("no caminho quente") e um gestor que extrai memórias em segundo plano; grava no *store* do LangGraph. Cobre memória semântica, episódica e procedural (otimização de prompt) | Um LLM extrai fatos das conversas e decide se adiciona, atualiza ou remove; os fatos ficam em um banco vetorial (com grafo opcional). API simples de `add` e `search`, com escopos por usuário, sessão e agente | Inspirada em sistemas operacionais: uma **memória central** sempre dentro do contexto (blocos editáveis), mais memória de **recordação** (histórico) e de **arquivo** (vetorial) fora dele. O agente edita a própria memória por chamadas de função e "pagina" informação para dentro e para fora do contexto |
+| **Quem decide o que lembrar** | O agente (ferramentas) e/ou um processo em segundo plano | O serviço, automaticamente, a cada conversa | O próprio agente, que gerencia seu contexto |
+| **Acoplamento** | Alto com LangGraph (é o ponto forte e o limite) | Baixo: funciona com qualquer framework | Alto: o agente passa a rodar dentro do runtime da Letta |
+| **Caso de uso típico** | Agentes LangGraph que precisam de memória de longo prazo sem sair do ecossistema | Personalização por usuário em produtos com muitos usuários; times que querem memória pronta | Agentes de longa duração, com conversas muito extensas e identidade persistente |
+| **Custo de adoção** | Uma dependência e um *store* | Uma dependência e um banco vetorial (ou a assinatura do serviço); chamadas extras de LLM a cada gravação | Subir e operar um servidor; migrar o agente para o runtime deles |
+
+**Decisão: nenhuma das três entra agora; a memória é implementação própria, no padrão do LangMem.**
+
+- O Maré tem **um** usuário (o anfitrião) e dezenas de lembranças, não milhões. O problema que Mem0
+  resolve (escala e deduplicação entre muitos usuários) e o que Letta resolve (conversas que estouram
+  o contexto por semanas) não são os meus.
+- O padrão do LangMem — *o agente decide gravar e buscar por ferramentas* — é exatamente o que o
+  domínio pede, e cabe em ~80 linhas (`memory.py` + `tools/lembrancas.py`) sobre o FAISS que o
+  projeto já usa. Implementar à mão mantém a memória **transparente** (dá para listar e apagar cada
+  lembrança na aplicação) e a entrega **reprodutível**, sem serviço externo nem credencial extra.
+- **Quando eu mudaria:** se o agente passar a atender vários anfitriões, Mem0 (escopo por usuário e
+  atualização automática de fatos); se virar parte de um sistema LangGraph multiagente — próxima
+  disciplina —, LangMem, por compartilhar o *store* entre agentes. A interface atual
+  (`salvar` / `buscar`) foi mantida mínima justamente para essa troca ser local.
+
+#%% md
+## 4. O chatbot conversacional com memória de curto prazo
+
+O papel que o `ConversationBufferMemory` cumpria — guardar as mensagens da sessão e reinjetá-las a
+cada turno — é feito hoje pelo **histórico de mensagens da sessão**. Primeiro o mecanismo isolado, em
+um chatbot sem ferramentas:
+
+#%% code
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+from hospedagem_agente import modelos
+
+prompt_chat = ChatPromptTemplate.from_messages([
+    ("system", "Você é o Maré, assistente do anfitrião da Casa Maré Alta. Responda em uma frase."),
+    MessagesPlaceholder("historico"),        # <- o buffer da conversa entra aqui
+    ("human", "{entrada}"),
+])
+chain_chat = prompt_chat | modelos.obter_chat() | StrOutputParser()
+buffer = []                                 # o buffer: a lista de mensagens desta sessão
+
+def falar(entrada: str) -> str:
+    resposta = chain_chat.invoke({"historico": buffer, "entrada": entrada})
+    buffer.extend([HumanMessage(entrada), AIMessage(resposta)])
+    return resposta
+
+print("1>", falar("Meu nome é Ricardo e a faxineira da casa se chama Dona Lúcia."))
+print("2>", falar("Qual é o nome da faxineira?"))
+print("3>", falar("E o meu?"))
+print(f"\nBuffer: {len(buffer)} mensagens guardadas")
+
+#%% code
+# Sem o buffer, o mesmo modelo não tem como saber:
+print(chain_chat.invoke({"historico": [], "entrada": "Qual é o nome da faxineira?"}))
+
+#%% md
+**No agente**, o buffer é o estado guardado pelo *checkpointer*, separado por `thread_id` (uma conversa
+= um `thread_id`). Não é preciso passar o histórico a cada chamada: o agente o carrega e o atualiza.
+Na aplicação Streamlit o checkpointer grava em SQLite, então a conversa sobrevive a um reinício.
+
+#%% code
+from hospedagem_agente.exibir import mostrar_turno
+
+maré = agent.criar_agente(checkpointer=InMemorySaver())
+_ = mostrar_turno(maré, "Quando a Marina Costa chega?", "sessao-A", limite=220)
+
+#%% code
+_ = mostrar_turno(maré, "E quantas pessoas vêm com ela?", "sessao-A", limite=220)
+
+#%% code
+# Outra sessão (outro thread_id) não enxerga a conversa da primeira:
+_ = mostrar_turno(maré, "Quantas pessoas vêm com ela?", "sessao-B", limite=220)
+
+#%% code
+estado = agent.mensagens_da_sessao(maré, "sessao-A")
+print(f"sessao-A: {len(estado)} mensagens no buffer ->", [m.type for m in estado])
+print(f"sessao-B: {len(agent.mensagens_da_sessao(maré, 'sessao-B'))} mensagens")
+
+#%% md
+## 5. Fluxos de conversação: intenção e entidades
+
+Cada fala do anfitrião tem uma **intenção** (o que ele quer) e **entidades** (os dados que a intenção
+precisa). O fluxo de conversa do domínio é definido por elas:
+
+| Intenção | Entidades necessárias | Se faltar entidade | Ferramentas do fluxo |
+|---|---|---|---|
+| `consultar_reservas` | hóspede e/ou período | assume "próximos dias" ou pergunta | `consultar_reservas_sql` |
+| `verificar_disponibilidade` | data inicial e final | descobre a data (ex.: do feriado) ou pergunta | `feriados_nacionais` → `verificar_disponibilidade` |
+| `clima` | data (ou hóspede, cuja reserva dá a data) | busca a data no banco | `consultar_reservas_sql` → `previsao_do_tempo` |
+| `duvida_regras` | o assunto | — | `buscar_regras_da_casa` |
+| `redigir_mensagem` | hóspede, objetivo, tom | busca o tom nas lembranças | `buscar_lembrancas` → `redigir_mensagem_hospede` |
+| `registrar_lembranca` | o fato | — | `salvar_lembranca` |
+| `outro` | — | — | nenhuma |
+
+O reconhecimento usa a chain de triagem da fase 1, que devolve um `PedidoEstruturado`. Em falas reais:
+
+#%% code
+from hospedagem_agente import chains
+
+falas = [
+    "A Marina Costa chega dia 14 com 3 pessoas, né? Preciso confirmar hoje sem falta.",
+    "Tem vaga de 4 a 8 de dezembro pra um casal?",
+    "O hóspede de amanhã quer saber se pode fazer churrasco à noite.",
+    "Escreve uma mensagem de boas-vindas pro João Pereira.",
+    "Anota aí: a Camila sempre vem com o cachorro dela.",
+]
+for fala, p in zip(falas, chains.criar_chain_triagem_lcel().batch([{"pedido": f} for f in falas])):
+    print(f"« {fala} »")
+    print(f"   intenção: {p.intencao} | hóspede: {p.nome_hospede} | de: {p.data_inicio} | até: {p.data_fim} "
+          f"| pessoas: {p.numero_pessoas} | urgência: {p.urgencia}\n")
+
+#%% md
+Note as entidades **resolvidas**, não apenas copiadas: "dia 14" e "amanhã" viraram datas absolutas a
+partir da data de hoje, e "um casal" virou `numero_pessoas = 2`.
+
+No agente, intenção e entidades não são um passo separado: elas aparecem na **escolha da ferramenta**
+(a intenção) e nos **argumentos da chamada** (as entidades). O exemplo abaixo mostra as duas coisas, e
+o tratamento de entidade faltante — a intenção é clara (calcular um valor), mas faltam as datas.
+
+#%% code
+conversa = agent.criar_agente(checkpointer=InMemorySaver())
+_ = mostrar_turno(conversa, "Quanto fica uma estadia de 4 noites?", "fluxo", limite=220)
+
+#%% code
+_ = mostrar_turno(conversa, "Entrando no dia 4 de dezembro.", "fluxo", limite=220)
+
+#%% md
+## 6. Validação: conversa real de múltiplos turnos
+
+Seis turnos em sequência, na mesma sessão. O que cada um testa:
+
+| Turno | Fala | O que precisa acontecer |
+|---|---|---|
+| 1 | "Quem chega nos próximos 7 dias?" | Consulta ao banco |
+| 2 | "A segunda delas pediu alguma coisa especial?" | **Contexto**: "a segunda delas" só existe na resposta do turno 1 |
+| 3 | "Vai chover no dia em que ela chega?" | **Contexto**: "ela" e a data vêm dos turnos anteriores; API de clima |
+| 4 | Pedido composto (vaga + valor + clima) | **Decomposição**: três subtarefas, três ferramentas |
+| 5 | "Lembre que ... tom informal ..." | Gravação na memória de longo prazo |
+| 6 | "Resuma o que conversamos" | **Contexto** de toda a conversa, sem ferramenta |
+
+#%% code
+maré = agent.criar_agente(checkpointer=InMemorySaver())
+registro_turnos = []
+
+def turno(fala: str) -> None:
+    antes = len(agent.mensagens_da_sessao(maré, "validacao"))
+    texto, trajetoria = agent.conversar(maré, fala, "validacao")
+    registro_turnos.append((fala, [c.nome for c in trajetoria], [c.argumentos for c in trajetoria], texto))
+    from hospedagem_agente.exibir import formatar_ciclo
+    print(formatar_ciclo(agent.mensagens_da_sessao(maré, "validacao")[antes:], limite=230))
+
+turno("Quem chega nos próximos 7 dias?")
+
+#%% code
+turno("A segunda delas pediu alguma coisa especial?")
+
+#%% code
+turno("Vai chover no dia em que ela chega?")
+
+#%% code
+turno("Agora outra coisa: vê se o período de 4 a 8 de dezembro está livre, quanto ficaria para essas 4 noites "
+      "e quais feriados nacionais ainda temos até o fim do ano.")
+
+#%% code
+turno("Lembre que eu prefiro mensagens para hóspedes em tom informal e que sempre ofereço o berço para famílias com bebê.")
+
+#%% code
+turno("Para fechar: resuma em três linhas o que vimos nesta conversa.")
+
+#%% md
+### Evidência verificável
+
+As checagens abaixo são feitas sobre o que **realmente** aconteceu na conversa acima (ferramentas e
+argumentos registrados), não sobre a impressão de que "pareceu funcionar".
+
+#%% code
+def ferramentas(i): return registro_turnos[i][1]
+def argumentos(i): return registro_turnos[i][2]
+def resposta(i): return registro_turnos[i][3]
+
+checagens = {
+    "T1 consultou o banco (text-to-query ou calendário) e achou as duas chegadas":
+        bool({"consultar_reservas_sql", "verificar_disponibilidade"} & set(ferramentas(0)))
+        and "Patrícia" in resposta(0) and "Marina" in resposta(0),
+    "T2 manteve contexto: resolveu 'a segunda delas' como a Marina e achou o pedido do berço":
+        "berço" in resposta(1).lower(),
+    "T3 manteve contexto: consultou o clima de 14/11 (check-in da Marina) sem a data ser dita":
+        any(a.get("data") == "2026-11-14" for a in argumentos(2)),
+    "T4 decompôs o pedido composto em 3 ferramentas diferentes":
+        {"verificar_disponibilidade", "calcular_estadia", "feriados_nacionais"} <= set(ferramentas(3)),
+    "T4 usou as datas ditas no pedido (4 a 8 de dezembro)":
+        any(a.get("inicio") == "2026-12-04" and a.get("fim") == "2026-12-08" for a in argumentos(3)),
+    "T5 gravou na memória de longo prazo": "salvar_lembranca" in ferramentas(4),
+    "T6 resumiu sem chamar ferramenta (usou só o contexto)": ferramentas(5) == [],
+}
+for descricao, ok in checagens.items():
+    print("✅" if ok else "❌", descricao)
+print(f"\n{sum(checagens.values())}/{len(checagens)} checagens atendidas")
+
+#%% md
+## 7. Memória de longo prazo entre sessões
+
+O turno 5 gravou preferências. Uma **nova sessão** (outro `thread_id`, histórico vazio) e até um
+**novo agente** precisam encontrá-las — é isso que distingue longo prazo de curto prazo.
+
+#%% code
+for l in memory.obter_memoria().listar():
+    print(f"[{l.tipo:9} | {l.criada_em}] {l.texto}")
+
+#%% code
+# Encerrar a sessão gera a memória EPISÓDICA: um resumo do que aconteceu nela.
+episodio = memory.registrar_episodio(agent.mensagens_da_sessao(maré, "validacao"))
+print(f"[{episodio.tipo}] {episodio.texto}")
+
+#%% code
+# Novo agente, nova sessão, histórico vazio:
+outro_dia = agent.criar_agente(checkpointer=InMemorySaver())
+print("Mensagens na nova sessão antes de começar:", len(agent.mensagens_da_sessao(outro_dia, "dia-seguinte")), "\n")
+_ = mostrar_turno(outro_dia, "Escreva uma mensagem de boas-vindas para a Marina Costa, do jeito que eu gosto.",
+                  "dia-seguinte", limite=260)
+
+#%% code
+_ = mostrar_turno(outro_dia, "O que combinamos na nossa última conversa sobre dezembro?", "dia-seguinte", limite=260)
+
+#%% code
+# A memória está em disco: uma nova instância (como após reiniciar a aplicação) lê as mesmas lembranças.
+from hospedagem_agente.memory import MemoriaLongoPrazo
+
+relida = MemoriaLongoPrazo()
+print("Arquivos:", sorted(p.name for p in relida.caminho.iterdir()))
+print("Lembranças relidas do disco:", len(relida.listar()))
+print("Busca por 'João':", [l.texto for l in relida.buscar("João check-in", k=1)])
+
+#%% md
+## 8. Resumo da fase 3
+
+- **Estratégia documentada:** memória de trabalho por sessão; longo prazo semântico e episódico em índice vetorial; procedural no prompt. Dados de reserva ficam fora da memória, no banco.
+- **Janela de contexto:** janela deslizante + sumarização + busca vetorial, demonstradas isoladamente (`montar_contexto`) e funcionando no estado do agente.
+- **Ferramentas de memória comparadas** (LangMem, Mem0, Letta) e a decisão de implementar no padrão do LangMem, com o critério para mudar.
+- **Chatbot com memória de curto prazo** validado em uma conversa de 6 turnos com checagens automáticas de contexto e decomposição.
+- **Longo prazo entre sessões:** preferência gravada em uma sessão, usada por outro agente em outra.
+
+**Próxima fase:** ferramentas com rigor de engenharia, text-to-query e o diagnóstico de uma falha real de recuperação.

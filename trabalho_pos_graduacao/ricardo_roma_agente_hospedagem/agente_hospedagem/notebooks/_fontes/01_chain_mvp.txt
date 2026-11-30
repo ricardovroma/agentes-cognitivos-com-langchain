@@ -1,0 +1,324 @@
+#%% md
+# Fase 1 — Da ideia ao MVP: uma chain executável com entrada e saída estruturadas
+
+**Projeto:** Maré, agente de gestão da Casa Maré Alta (imóvel de temporada em Ubatuba-SP)
+**Autor:** Ricardo Vieira Roma · **Disciplina:** Agentes Cognitivos com LangChain
+
+**Itens de rubrica cobertos neste notebook**
+
+| # | Item | Seção |
+|---|---|---|
+| 1.1 | Anatomia e arquitetura cognitiva do agente; tipo e nível de maturidade agêntica | 2 e 3 |
+| 1.2 | Arquitetura de planejamento e memória aumentada | 4 |
+| 1.3 | Templates reutilizáveis com `PromptTemplate` e `ChatPromptTemplate` | 5 |
+| 1.4 | Output parser gerando saída estruturada em JSON | 6 |
+| 1.5 | Interface Runnable (`invoke`, `batch`, `stream`) e composição imperativa com `@chain` | 7 e 8 |
+| 1.6 | Composição declarativa com LCEL e justificativa da escolha | 8 e 9 |
+
+{{TABELA_RUBRICA}}
+
+#%% code
+{{PREPARO}}
+
+#%% md
+## 1. O problema e o domínio
+
+Quem aluga um imóvel por temporada responde, todos os dias, às mesmas perguntas — só que cada resposta
+está em um lugar diferente:
+
+- *"Quem chega essa semana?"*, *"Quanto faturei em outubro?"* → no **calendário de reservas**;
+- *"O hóspede pode levar o cachorro?"*, *"Qual a política de cancelamento?"* → nas **regras da casa**;
+- *"Vai chover no check-in da Marina?"*, *"Tenho vaga no feriado?"* → em **serviços externos** (clima, feriados) cruzados com o calendário;
+- *"Lembra do que combinei com o João?"* → na **memória** do próprio anfitrião.
+
+O **Maré** é o assistente do anfitrião da *Casa Maré Alta*: um único agente que consulta essas fontes,
+combina os resultados e lembra do que foi combinado. Os dados de reservas ficam em um banco SQLite
+alimentado por formulários (aplicação Streamlit); a integração com um channel manager real (Airbnb/Booking)
+fica como evolução futura.
+
+**Por que isso pede um agente, e não só uma chain?** Uma chain decide tudo de antemão, no código.
+Aqui, o caminho depende da pergunta: *"Vai chover no check-in da Marina?"* exige primeiro descobrir a
+data no banco e só depois chamar a API de clima; *"Tenho vaga no feriado?"* exige descobrir qual é o
+feriado. Quem decide a ordem é o raciocínio sobre a tarefa, em tempo de execução.
+
+Este notebook constrói o **MVP**: a menor chain que já produz valor — a **triagem** de um pedido do
+anfitrião em um objeto estruturado (intenção + entidades). Ela será reaproveitada nas fases seguintes
+como roteador (fase 2) e como reconhecedor de intenção e entidades (fase 3).
+
+#%% md
+## 2. Anatomia do agente
+
+| Componente | No Maré |
+|---|---|
+| **LLM (motor de raciocínio)** | `gpt-4o-mini` (OpenAI), temperatura 0. Escolhido por suportar chamada de ferramentas e saída estruturada com custo baixo; temperatura 0 porque as respostas tratam de datas e valores. |
+| **System message** | Prompt no framework PTCF (Persona, Task, Context, Format): assistente *do anfitrião*, com regras de decisão ("dados de reserva sempre do banco, nunca de memória"), exemplos few-shot e instrução de raciocinar passo a passo. Construído na fase 2. |
+| **Memória** | *Curto prazo*: histórico da conversa atual, com janela deslizante e resumo. *Longo prazo*: fatos e episódios em um índice vetorial persistido em disco. Detalhada na fase 3. |
+| **Ferramentas** | 9, de cinco tipos: lógica fixa (cálculo de estadia, disponibilidade), text-to-query (SQL sobre as reservas), RAG (documentos da casa), APIs externas (Open-Meteo, BrasilAPI), semântica (redação de mensagens) e memória (salvar/buscar lembranças). |
+| **Base de conhecimento** | Cinco documentos do imóvel (regras da casa, guia do hóspede, política de cancelamento, perguntas frequentes, guia do bairro) em um índice FAISS já construído. |
+| **Camada de verificação** | Antes de devolver a resposta, o agente confere cada afirmação contra o que as ferramentas retornaram (inferência de linguagem natural). Construída na fase 5. |
+
+#%% code
+# A anatomia acima não é só texto: os componentes já existem no pacote do projeto.
+from hospedagem_agente import config
+from hospedagem_agente.tools import CATALOGO
+
+print("LLM:", config.MODELO_CHAT, "| embeddings:", config.MODELO_EMBEDDINGS)
+print("Imóvel:", config.IMOVEL["nome"], "-", config.IMOVEL["cidade"])
+print("\nFerramentas já implementadas até esta fase (as de memória entram na fase 3):")
+for nome, info in CATALOGO.items():
+    print(f"  [{info['tipo']:13}] {nome}: {info['descricao']}")
+
+#%% md
+## 3. Classificação arquitetural e maturidade agêntica
+
+**Padrão arquitetural: híbrido.**
+
+- **Reativo** nas consultas simples: *"qual a senha do wi-fi?"* é um estímulo → uma ação (buscar no
+  documento) → resposta. Não há plano; exigir um seria custo e latência sem ganho.
+- **Deliberativo** nas tarefas compostas: *"prepare a chegada da Marina"* exige montar um plano
+  (descobrir a reserva, checar o clima, lembrar preferências, redigir a mensagem) e manter um modelo
+  do estado — o que já sei, o que falta.
+
+Um agente puramente reativo erraria as perguntas que encadeiam ferramentas; um puramente deliberativo
+planejaria até para responder "bom dia". O híbrido usa o ciclo ReAct (raciocinar → agir → observar)
+com profundidade variável: um passo quando basta, vários quando precisa.
+
+**Espectro de maturidade agêntica**
+
+| Nível | Descrição | Maré |
+|---|---|---|
+| 0 | LLM isolado: responde ao prompt, sem estado nem ações | — |
+| 1 | **Chain fixa**: etapas encadeadas, fluxo decidido no código | **onde estamos neste notebook** |
+| 2 | Roteador: o modelo escolhe entre caminhos pré-definidos | fase 2 (roteamento dinâmico) |
+| 3 | Agente com ferramentas: o modelo decide quais ações executar e em que ordem (ReAct) | fases 2 e 4 |
+| 4 | **Agente com memória e autoverificação**: mantém contexto entre sessões e confere as próprias respostas | **onde precisamos chegar (fase 5)** |
+| 5 | Sistema multiagente: vários agentes especializados coordenados | próxima disciplina |
+
+O alvo é o nível 4, de propósito: o agente único bem documentado é o bloco que a próxima disciplina
+vai compor com outros agentes.
+
+#%% md
+## 4. Arquitetura de planejamento e de memória aumentada (esboço de projeto)
+
+### Planejamento: decomposição hierárquica
+
+Tarefas complexas são decompostas em subtarefas até que cada folha corresponda a **uma** chamada de
+ferramenta. Exemplo com o pedido *"Prepare a chegada da Marina"*:
+
+```
+Preparar a chegada da Marina
+├── 1. Descobrir a reserva ............ consultar_reservas_sql   → check-in 14/11, 3 pessoas, pediu berço
+├── 2. Avaliar condições do dia
+│   ├── 2.1 Clima no check-in ......... previsao_do_tempo(2026-11-14)   ← depende de 1
+│   └── 2.2 É feriado? ................ feriados_nacionais(2026)
+├── 3. Recuperar o que já sei
+│   ├── 3.1 Preferências da hóspede ... buscar_lembrancas("Marina")
+│   └── 3.2 Regras aplicáveis ......... buscar_regras_da_casa("berço, check-in")
+└── 4. Redigir a mensagem ............. redigir_mensagem_hospede   ← depende de 1, 2 e 3
+```
+
+Dois pontos de projeto:
+
+1. **Dependências entre passos.** O passo 2.1 precisa da data que só o passo 1 fornece. Por isso o
+   plano não é uma lista fixa: o agente observa o resultado de cada ferramenta antes de decidir a
+   próxima (ciclo ReAct), e o prompt de sistema instrui explicitamente "o resultado de uma ferramenta
+   pode ser a entrada da outra".
+2. **O plano é implícito, mas guiado.** Em vez de um planejador separado (plan-and-execute), o
+   planejamento é induzido pelo prompt (chain-of-thought em quatro passos + exemplos few-shot de casos
+   ambíguos). Para um agente único com 9 ferramentas isso basta e custa menos chamadas; um planejador
+   explícito passa a compensar quando houver vários agentes — tema da próxima disciplina.
+
+### Memória aumentada
+
+| | Curto prazo | Longo prazo |
+|---|---|---|
+| **O que guarda** | As mensagens da conversa atual: perguntas, respostas e resultados de ferramentas | Fatos duradouros e resumos de conversas passadas |
+| **Exemplo no domínio** | "ela" em *"e quanto ela pagou?"* = a Marina citada dois turnos antes | "O João sempre pede check-in antecipado"; "prefiro mensagens em tom informal" |
+| **Onde fica** | Estado da sessão (checkpointer), por `thread_id` | Índice vetorial em disco, consultado por similaridade |
+| **Como cresce** | Janela deslizante + resumo das mensagens antigas | O agente decide gravar (ferramenta `salvar_lembranca`) e o fim da sessão gera um resumo episódico |
+| **Vida útil** | Uma conversa | Entre sessões |
+
+Pela taxonomia CoALA, o longo prazo se divide em memória **semântica** (fatos), **episódica**
+(o que aconteceu em conversas anteriores) e **procedural** (como agir — as regras do prompt de sistema).
+A implementação completa está na fase 3; aqui fica a definição de arquitetura.
+
+#%% md
+## 5. Templates de prompt reutilizáveis
+
+Dois tipos de template, cada um para um formato de chamada:
+
+- **`PromptTemplate`**: texto simples com variáveis — para tarefas de uma instrução só (resumir um pedido).
+- **`ChatPromptTemplate`**: lista de mensagens com papéis (`system`, `human`) — o formato nativo de um
+  modelo de chat, que separa as instruções fixas do conteúdo do usuário.
+
+Os templates vivem em `hospedagem_agente/prompts.py` e são importados por todas as fases.
+
+#%% code
+from hospedagem_agente import prompts
+
+print(type(prompts.PROMPT_RESUMO_PEDIDO).__name__, "| variáveis:", prompts.PROMPT_RESUMO_PEDIDO.input_variables)
+print(prompts.PROMPT_RESUMO_PEDIDO.format(pedido="A Marina chega dia 14? Ela pediu berço."))
+
+#%% code
+print(type(prompts.PROMPT_TRIAGEM).__name__, "| variáveis:", sorted(prompts.PROMPT_TRIAGEM.input_variables))
+for m in prompts.PROMPT_TRIAGEM.format_messages(pedido="A Marina chega dia 14?", hoje="2026-11-10",
+                                                instrucoes_formato="<instruções do parser entram aqui>"):
+    print(f"\n[{m.type}] {m.content}")
+
+#%% md
+O mesmo template é **reutilizável** de verdade: basta trocar as variáveis. Abaixo, o `PromptTemplate`
+de resumo usado sozinho com o modelo, em três pedidos diferentes.
+
+#%% code
+from langchain_core.output_parsers import StrOutputParser
+from hospedagem_agente import modelos
+
+modelo = modelos.obter_chat()
+chain_resumo = prompts.PROMPT_RESUMO_PEDIDO | modelo | StrOutputParser()
+for pedido in ["Oi, queria saber se tem alguém chegando amanhã e se vai chover.",
+               "O hóspede do dia 19 perguntou se pode levar o cachorro.",
+               "Escreve uma mensagem de boas-vindas pra Marina, por favor."]:
+    print("-", chain_resumo.invoke({"pedido": pedido}))
+
+#%% md
+## 6. Saída estruturada em JSON com output parser
+
+Texto livre obrigaria o resto do sistema a "adivinhar" o que o modelo quis dizer. A chain de triagem
+devolve um objeto **validado**: o `PydanticOutputParser` injeta no prompt o esquema JSON esperado e,
+na volta, converte e valida a resposta. Se o modelo devolver um campo fora do esquema (por exemplo,
+uma intenção que não existe), o parser levanta erro em vez de deixar o dado ruim seguir adiante.
+
+#%% code
+from hospedagem_agente import chains
+
+print(chains.parser_pedido.get_format_instructions())
+
+#%% code
+chain_triagem = chains.criar_chain_triagem_lcel()
+pedido = "A Marina chega dia 14? São 3 pessoas no total e ela pediu berço; preciso confirmar isso hoje."
+resultado = chain_triagem.invoke({"pedido": pedido})
+
+print(type(resultado).__name__)
+print(resultado.model_dump_json(indent=2))
+
+#%% md
+A saída é um objeto Python tipado: o resto do sistema usa `resultado.intencao` e
+`resultado.data_inicio` sem interpretar texto. Note que "dia 14" virou a data absoluta
+`2026-11-14`, porque o template recebe a data de hoje.
+
+#%% code
+# O contrato é verificável: os campos existem e têm os tipos esperados.
+assert resultado.intencao in chains.Intencao.__args__
+print("intenção:", resultado.intencao, "| hóspede:", resultado.nome_hospede,
+      "| data:", resultado.data_inicio, "| pessoas:", resultado.numero_pessoas, "| urgência:", resultado.urgencia)
+
+#%% md
+## 7. A interface Runnable: `invoke`, `batch` e `stream`
+
+Prompt, modelo, parser e a chain inteira implementam a mesma interface `Runnable`. Isso permite
+trocar a forma de execução sem reescrever a chain.
+
+**`invoke`** — uma entrada, uma saída (usado acima).
+
+**`batch`** — várias entradas de uma vez, em paralelo. Útil para triar a caixa de entrada inteira.
+
+#%% code
+import time
+
+pedidos = [
+    "Quanto faturei em outubro?",
+    "Tenho vaga no feriado de 15 de novembro para 4 pessoas?",
+    "Qual o horário de check-out mesmo?",
+    "Vai chover no sábado?",
+    "Lembre que o João sempre pede check-in antecipado.",
+]
+inicio = time.perf_counter()
+triados = chain_triagem.batch([{"pedido": p} for p in pedidos])
+print(f"{len(triados)} pedidos triados em {time.perf_counter() - inicio:.1f}s\n")
+for p, t in zip(pedidos, triados):
+    print(f"{t.intencao:26} | {t.urgencia:5} | {p}")
+
+#%% md
+**`stream`** — a resposta chega token a token. Faz sentido onde alguém está lendo a resposta enquanto
+ela é gerada (o chat da aplicação); não faz sentido para a triagem, cujo JSON só é útil completo.
+Por isso o exemplo usa a chain de resumo, que devolve texto.
+
+#%% code
+for pedaco in chain_resumo.stream({"pedido": "Preciso saber quem chega esta semana, se vai chover e se "
+                                             "alguém pediu check-in antecipado, para organizar a limpeza."}):
+    print(pedaco, end="|", flush=True)
+
+#%% md
+## 8. Duas formas de compor a mesma chain
+
+### 8.1 Composição imperativa — `@chain`
+
+Uma função Python comum, decorada com `@chain`, que chama os componentes passo a passo. O controle é
+total: dá para colocar `if`, laços e tratamento de erro entre as etapas.
+
+#%% code
+import inspect
+print(inspect.getsource(chains.chain_triagem_imperativa.func))
+
+#%% code
+imperativa = chains.chain_triagem_imperativa.invoke({"pedido": pedido})
+print(imperativa.model_dump_json(indent=2))
+
+#%% md
+### 8.2 Composição declarativa — LCEL
+
+Os mesmos componentes encadeados com o operador pipe (`|`). A chain é um **dado**: o LangChain conhece
+cada etapa e pode inspecioná-la, paralelizá-la e rastreá-la.
+
+#%% code
+print(inspect.getsource(chains.criar_chain_triagem_lcel))
+declarativa = chains.criar_chain_triagem_lcel().invoke({"pedido": pedido})
+print(declarativa.model_dump_json(indent=2))
+
+#%% code
+# As duas composições produzem o mesmo contrato de saída.
+print("Mesma intenção:", imperativa.intencao == declarativa.intencao,
+      "| mesma data:", imperativa.data_inicio == declarativa.data_inicio,
+      "| mesmo hóspede:", imperativa.nome_hospede == declarativa.nome_hospede)
+
+# A chain LCEL expõe sua estrutura; a função imperativa é uma caixa-preta de um passo só.
+lcel = chains.criar_chain_triagem_lcel()
+print(f"\nChain LCEL: {type(lcel).__name__} com {len(lcel.steps)} etapas rastreáveis:")
+for etapa in lcel.steps:
+    print("  -", type(etapa).__name__)
+print(f"\nChain imperativa: {type(chains.chain_triagem_imperativa).__name__} — 1 etapa (a função inteira)")
+
+#%% md
+## 9. Decisão: LCEL como padrão de composição
+
+**Adotado: composição declarativa (LCEL)** como padrão do projeto. `@chain` fica reservado aos pontos
+em que há lógica condicional entre as etapas.
+
+| Critério | LCEL (`\|`) | Imperativa (`@chain`) |
+|---|---|---|
+| `batch` e `stream` | Prontos em toda a chain, etapa por etapa. O streaming atravessa o pipe e chega ao chat. | A função roda inteira antes de devolver; para transmitir token a token é preciso escrever um gerador à mão. |
+| Paralelismo | `RunnableParallel` executa ramos ao mesmo tempo sem código extra (usado na fase 2). | Exige `asyncio` ou threads escritos manualmente. |
+| Observabilidade | Cada etapa vira um nó no rastro do LangSmith: dá para ver o prompt montado, a resposta bruta e a saída do parser separadamente. | Aparece como um bloco único; as etapas internas só aparecem se forem elas mesmas Runnables. |
+| Composição | Uma chain é peça de outra: a triagem deste notebook entra inteira no roteador da fase 2. | Também compõe, mas como caixa-preta. |
+| Lógica condicional, laços, nova tentativa | Possível, porém fica artificial (`RunnableBranch`, `RunnableLambda`). | Natural: é só Python. |
+
+**Justificativa técnica.** O Maré tem três requisitos que o LCEL atende de graça e a forma imperativa
+não: (1) a resposta do chat é transmitida token a token ao anfitrião; (2) a avaliação da fase 5 depende
+do rastro detalhado no LangSmith para comparar a trajetória executada com a esperada; (3) as chains são
+reaproveitadas como peças umas das outras. O custo do LCEL — lógica condicional menos legível — aparece
+em poucos lugares, e nesses eu uso Python comum: o tratamento de erro do parser (`triagem_com_tratamento`,
+fase 2) é uma função imperativa justamente porque "tente de novo mostrando o erro; se falhar, use o
+padrão" é um fluxo com desvios.
+
+Não é uma preferência de estilo: a mesma chain escrita das duas formas (seção 8) expõe 4 etapas
+rastreáveis em LCEL (preparo da entrada, prompt, modelo e parser) e 1 na forma imperativa.
+
+#%% md
+## 10. Resumo da fase 1
+
+- **MVP funcionando de ponta a ponta:** pedido em texto → `PedidoEstruturado` validado (intenção, hóspede, datas, pessoas, urgência).
+- **Arquitetura definida:** agente híbrido, hoje no nível 1 (chain fixa), com alvo no nível 4 (ferramentas, memória e autoverificação).
+- **Planejamento e memória esboçados:** decomposição hierárquica com dependências entre passos; curto prazo por sessão e longo prazo vetorial.
+- **Padrão de composição:** LCEL, com `@chain` nos pontos de lógica condicional.
+
+**Próxima fase:** a chain vira agente — ferramentas, ciclo ReAct, roteamento e componentes de confiabilidade.
