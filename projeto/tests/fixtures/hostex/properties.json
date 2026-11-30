@@ -1,3 +1,0 @@
-{"request_id":"r1","error_code":200,"error_msg":"Done.","data":{"total":1,"properties":[
- {"id":12345,"title":"Apto Praia","timezone":"America/Sao_Paulo",
-  "channels":[{"channel_type":"airbnb","listing_id":"998877"},{"channel_type":"booking.com","listing_id":"55-66"}]}]}}
